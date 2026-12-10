@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **My Alder opens at once.** A long list no longer holds the screen for seconds when you open **My Alder**.
+
 ## 1.4
 
 ### New
