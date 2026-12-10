@@ -2177,18 +2177,16 @@ class MainActivity : Screen() {
         }, metaPool) { r ->
             fillingListDetails -= ids
             val now = System.currentTimeMillis()
-            r.getOrNull()?.forEach { (id, resolved) ->
-                cacheMeta(id, resolved.meta, preservedMetaTimestamp(resolved.fresh, metaFetchedAt[id], now))
-                heroItem?.takeIf { page == Page.LIBRARY && mode == Mode.BROWSE && it.id == id }?.let(::showHero)
-                val count = newEpisodeCount(id, resolved.meta)
-                rows.forEach { row ->
-                    row.cards.forEach { card ->
-                        val item = card.payload as? Item
-                        if (item?.id == id) {
-                            item.newEpisodeCount = count
-                            card.setNewEpisodes(count)
-                        }
-                    }
+            val resolved = r.getOrNull()?.toMap() ?: return@background
+            resolved.forEach { (id, m) -> cacheMeta(id, m.meta, preservedMetaTimestamp(m.fresh, metaFetchedAt[id], now)) }
+            heroItem?.takeIf { page == Page.LIBRARY && mode == Mode.BROWSE && it.id in resolved }?.let(::showHero)
+            // Only the cards made so far: My Alder's rows still to come count their new episodes as they're made.
+            rows.forEach { row ->
+                row.cards.forEach { card ->
+                    val item = card.payload as? Item ?: return@forEach
+                    val meta = resolved[item.id]?.meta ?: return@forEach
+                    item.newEpisodeCount = newEpisodeCount(item.id, meta)
+                    card.setNewEpisodes(item.newEpisodeCount)
                 }
             }
         }
@@ -2490,9 +2488,8 @@ class MainActivity : Screen() {
             ListSort.NAME -> all.sortedBy { it.optString("name").lowercase() }
             ListSort.UNWATCHED -> all.sortedWith(compareBy<JSONObject> { libraryFinished(it) }.thenByDescending(::sortDate))
         }
-        val items = ordered.map { libraryItem(it, dates.getString(it.optString("_id"), null)) }
         val build = ++listBuild
-        if (items.isEmpty()) {
+        if (ordered.isEmpty()) {
             cancelBrowseHero()
             heroItem = null
             browseInfo.alpha = 0f
@@ -2535,18 +2532,30 @@ class MainActivity : Screen() {
         }
         val column = column(Gravity.START).apply { setPadding(0, 0, 0, dp(SAFE_BOTTOM)) }
         slot.addView(column)
-        val restore = items.indexOfFirst { "card:${it.id}" == focusTag }.takeIf { it >= 0 }
-            ?: removedIndex?.coerceIn(items.indices) ?: 0.takeIf { focusTag != null }
-        if (restore == null) showHero(items.first())
+        val restore = ordered.indexOfFirst { "card:${it.optString("_id")}" == focusTag }.takeIf { it >= 0 }
+            ?: removedIndex?.coerceIn(ordered.indices) ?: 0.takeIf { focusTag != null }
         val previousFocus = currentFocus
-        items.chunked(LIST_COLUMNS).forEachIndexed { index, cards ->
-            if (page != Page.LIBRARY || slot !== librarySlot || build != listBuild) return
-            val row = row("", cards, grid = true)
-            column.addView(row.view)
-            if (restore != null && index == restore / LIST_COLUMNS &&
-                (currentFocus == null || currentFocus === previousFocus)) {
-                row.cards[restore % LIST_COLUMNS].requestFocus()
+        val chunks = ordered.chunked(LIST_COLUMNS)
+        var built = 0
+        // Rows are made as the remote nears them, like Discover's: a long list made at once held the screen for seconds.
+        fun buildRows(until: Int) {
+            while (built < minOf(until, chunks.size)) {
+                if (page != Page.LIBRARY || slot !== librarySlot || build != listBuild) return
+                val index = built++
+                val row = row("", chunks[index].map { libraryItem(it, dates.getString(it.optString("_id"), null)) }, grid = true)
+                column.addView(row.view)
+                if (index == 0 && restore == null) showHero(row.items.first())
+                if (restore != null && index == restore / LIST_COLUMNS &&
+                    (currentFocus == null || currentFocus === previousFocus)) {
+                    row.cards[restore % LIST_COLUMNS].requestFocus()
+                }
             }
+        }
+        buildRows((restore ?: 0) / LIST_COLUMNS + 1 + LIST_ROWS_AHEAD)
+        // Row.focus and scrolling call this: the rows below the remote's stay made.
+        loadMoreSections = {
+            val at = (0 until column.childCount).indexOfFirst { column.getChildAt(it).hasFocus() }
+            if (at >= 0) buildRows(at + 1 + LIST_ROWS_AHEAD)
         }
         main.post(::updateImages)
     }
@@ -3174,6 +3183,7 @@ class MainActivity : Screen() {
         const val WIDE_H = WIDE_W * 9 / 16
         const val LIST_GAP = 12
         const val LIST_COLUMNS = 6
+        const val LIST_ROWS_AHEAD = 3 // My Alder's rows made below the remote's
         const val LIST_TOP_ROOM = 8 // dp above a grid row for the focused poster's growth
         const val GRID_HERO_TOP = HEADER_H + 46
         const val GRID_TOP = GRID_HERO_TOP + 68
