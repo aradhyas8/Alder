@@ -21,6 +21,7 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Fixes
 
 - **Slow search add-ons now show their results.** Add-ons like AI Search have more time to answer in **Search**, while other add-ons still show results as they arrive.
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4
 
