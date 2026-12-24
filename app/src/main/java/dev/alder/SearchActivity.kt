@@ -62,6 +62,15 @@ internal fun <T> searchAnswersInAddonOrder(answers: Array<List<T>?>): List<T> = 
 internal const val SEARCH_TIMEOUT_MS = 20_000
 internal const val SEARCH_WAIT = SEARCH_TIMEOUT_MS + 5_000L
 
+/**
+ * Enter in the search field belongs to the search. Both actions are taken so TextView never runs its default Enter
+ * focus search, which crashed in touch mode where our keyboard keys can't take focus.
+ */
+internal fun searchFieldEnter(focused: Boolean, keyCode: Int, action: Int, noModifiers: Boolean): Boolean =
+    focused && noModifiers && (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+        (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
+
+
 /** House Lights search: remote keyboard on the left, focused title and poster rows on the right. */
 class SearchActivity : Screen() {
     private lateinit var art: ImageView
