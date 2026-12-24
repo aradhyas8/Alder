@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **Watch Next cards show the full poster.** The Google TV home row uses the vertical poster art instead of a cropped still.
+
 ## 1.4
 
 ### New

@@ -13,6 +13,24 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class WatchNextTest {
     @Test
+    fun artworkUsesPortraitPosterAndWideThumbnail() {
+        val withPoster = WatchNext.artwork("https://img.example/backdrop.jpg", "https://img.example/poster.jpg")
+        assertEquals("https://img.example/poster.jpg", withPoster.posterArt)
+        assertFalse(withPoster.wide)
+        assertEquals("https://img.example/backdrop.jpg", withPoster.thumbnail)
+
+        val withoutPoster = WatchNext.artwork("https://img.example/backdrop.jpg", null)
+        assertEquals("https://img.example/backdrop.jpg", withoutPoster.posterArt)
+        assertTrue(withoutPoster.wide)
+        assertEquals("https://img.example/backdrop.jpg", withoutPoster.thumbnail)
+
+        val posterOnly = WatchNext.artwork(null, "https://img.example/poster.jpg")
+        assertEquals("https://img.example/poster.jpg", posterOnly.posterArt)
+        assertFalse(posterOnly.wide)
+        assertEquals("https://img.example/poster.jpg", posterOnly.thumbnail)
+    }
+
+    @Test
     fun parsesIso8601Timestamps() {
         val timeWithoutMillis = WatchNext.parseIsoTimestamp("2026-10-28T05:25:04Z")
         assertEquals(1793165104000L, timeWithoutMillis)
