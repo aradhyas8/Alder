@@ -3051,7 +3051,7 @@ class MainActivity : Screen() {
         val next = videos.getOrNull(videos.indexOfFirst { it.id == videoId } + 1)?.takeIf { videos.any { it.id == videoId } }
         val episode = episodeLabel(item)
         val intent = Intent(this, StreamsActivity::class.java)
-            .putExtra("type", item.type).putExtra("id", item.id).putExtra("name", item.name).putExtra("poster", item.poster)
+            .putExtra("type", item.type).putExtra("id", item.id).putExtra("libraryId", item.id).putExtra("name", item.name).putExtra("poster", item.poster)
             .putExtra("videoId", videoId).putExtra("nextVideoId", next?.id).putExtra("pick", pick)
             .putExtra("background", metas[item.id]?.background ?: item.art)
             .putExtra("logo", metas[item.id]?.logo ?: item.logo)
@@ -3071,7 +3071,7 @@ class MainActivity : Screen() {
 
     private fun openDetails(item: Item) {
         startActivity(Intent(this, DetailsActivity::class.java)
-            .putExtra("type", item.type).putExtra("id", item.id).putExtra("name", item.name)
+            .putExtra("type", item.type).putExtra("id", item.id).putExtra("libraryId", item.id).putExtra("name", item.name)
             .putExtra("poster", item.poster).putExtra("background", item.art).putExtra("videoId", item.videoId))
     }
 

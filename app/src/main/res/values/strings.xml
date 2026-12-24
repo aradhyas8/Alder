@@ -242,6 +242,9 @@
     <string name="release_remux">Full Blu-ray (REMUX)</string>
     <string name="release_encode">Smaller encodes</string>
     <string name="release_web">Web releases</string>
+    <string name="surround_sound">Surround sound</string>
+    <string name="surround_sound_hint">Put releases with 5.1, 7.1 or Atmos audio first, even when another source is sharper. Off keeps the normal order.</string>
+    <string name="surround_prefer">Prefer 5.1 and up</string>
     <string name="hdr_choice">HDR and Dolby Vision</string>
     <string name="hdr_choice_hint">Which goes first when a title has both. Off picks plain releases.</string>
     <string name="hdr_dv_first">Dolby Vision first</string>

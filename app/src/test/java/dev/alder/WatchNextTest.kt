@@ -13,6 +13,48 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class WatchNextTest {
     @Test
+    fun artworkUsesPortraitPosterAndWideThumbnail() {
+        val withPoster = WatchNext.artwork("https://img.example/backdrop.jpg", "https://img.example/poster.jpg")
+        assertEquals("https://img.example/poster.jpg", withPoster.posterArt)
+        assertFalse(withPoster.wide)
+        assertEquals("https://img.example/backdrop.jpg", withPoster.thumbnail)
+
+        val withoutPoster = WatchNext.artwork("https://img.example/backdrop.jpg", null)
+        assertEquals("https://img.example/backdrop.jpg", withoutPoster.posterArt)
+        assertTrue(withoutPoster.wide)
+        assertEquals("https://img.example/backdrop.jpg", withoutPoster.thumbnail)
+
+        val posterOnly = WatchNext.artwork(null, "https://img.example/poster.jpg")
+        assertEquals("https://img.example/poster.jpg", posterOnly.posterArt)
+        assertFalse(posterOnly.wide)
+        assertEquals("https://img.example/poster.jpg", posterOnly.thumbnail)
+    }
+
+    @Test
+    fun nextEpisodeRowsUseNextTypeAndNoPlaybackProgress() {
+        val state = JSONObject().put("timeOffset", 1).put("duration", 2700000).put("video_id", "tt1:1:2")
+        val pending = JSONObject().put("_id", "tt1").put("type", "series").put("state", state)
+        assertEquals(
+            android.media.tv.TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_NEXT to 0,
+            WatchNext.rowMeta(pending),
+        )
+
+        val resume = JSONObject().put("_id", "tt1").put("type", "series")
+            .put("state", JSONObject().put("timeOffset", 600000).put("duration", 2700000).put("video_id", "tt1:1:1"))
+        assertEquals(
+            android.media.tv.TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE to 600000,
+            WatchNext.rowMeta(resume),
+        )
+
+        val movie = JSONObject().put("_id", "tt2").put("type", "movie")
+            .put("state", JSONObject().put("timeOffset", 1).put("video_id", "tt2"))
+        assertEquals(
+            android.media.tv.TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE to 1,
+            WatchNext.rowMeta(movie),
+        )
+    }
+
+    @Test
     fun parsesIso8601Timestamps() {
         val timeWithoutMillis = WatchNext.parseIsoTimestamp("2026-10-28T05:25:04Z")
         assertEquals(1793165104000L, timeWithoutMillis)
@@ -32,6 +74,44 @@ class WatchNextTest {
         assertTrue(timeEmpty in before..after)
         assertTrue(timeInvalid in before..after)
     }
+
+    @Test
+    fun continueItemsUsesSavedLibraryWithoutFetching() {
+        val saved = listOf(continueItem("tt1", timeOffset = 60_000, lastWatched = "2026-12-23T20:00:00Z"))
+        var fetched = false
+        val items = WatchNext.continueItems(saved) { fetched = true; null }
+
+        assertEquals(listOf("tt1"), items?.map { it.getString("_id") })
+        assertFalse(fetched)
+    }
+
+    @Test
+    fun continueItemsSkipsFailedOrEmptyNetworkFetch() {
+        val failed = WatchNext.continueItems(null) { throw java.io.IOException("offline") }
+        val empty = WatchNext.continueItems(null) { emptyList() }
+        val nullFetch = WatchNext.continueItems(null) { null }
+
+        assertEquals(null, failed)
+        assertEquals(null, empty)
+        assertEquals(null, nullFetch)
+    }
+
+    @Test
+    fun continueItemsFiltersNetworkFetchViaContinueWatching() {
+        val items = WatchNext.continueItems(null) {
+            listOf(
+                continueItem("tt-watched", timeOffset = 0, lastWatched = "2026-12-23T20:00:00Z"),
+                continueItem("tt-play", timeOffset = 60_000, lastWatched = "2026-12-23T19:00:00Z"),
+            )
+        }
+
+        assertEquals(listOf("tt-play"), items?.map { it.getString("_id") })
+    }
+
+    private fun continueItem(id: String, timeOffset: Long, lastWatched: String) = JSONObject()
+        .put("_id", id).put("type", "movie").put("name", "Title $id")
+        .put("state", JSONObject().put("video_id", id).put("timeOffset", timeOffset)
+            .put("duration", 600_000).put("lastWatched", lastWatched))
 
     @Test
     fun syncAndClearMethodsDoNotHoldMonitorLock() {
