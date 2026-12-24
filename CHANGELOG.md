@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
+
 ## 1.4
 
 ### New
