@@ -58,6 +58,10 @@ internal fun searchRenderKey(sections: Map<String, List<String>>, query: String)
 
 internal fun <T> searchAnswersInAddonOrder(answers: Array<List<T>?>): List<T> = answers.filterNotNull().flatten()
 
+// An AI search add-on takes longer than 5 s; the screen waits slightly past the add-on timeout so late answers render.
+internal const val SEARCH_TIMEOUT_MS = 20_000
+internal const val SEARCH_WAIT = SEARCH_TIMEOUT_MS + 5_000L
+
 /** House Lights search: remote keyboard on the left, focused title and poster rows on the right. */
 class SearchActivity : Screen() {
     private lateinit var art: ImageView
@@ -970,7 +974,6 @@ class SearchActivity : Screen() {
         const val RECENT = 4
         const val PER_TYPE = 12
         const val TYPING_PAUSE = 500L
-        const val SEARCH_WAIT = 6000L
         const val VOICE_REQUEST = 101
         val searchPool = Images.newestFirst(8)
     }

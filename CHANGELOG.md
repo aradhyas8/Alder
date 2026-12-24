@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **Slow search add-ons now show their results.** Add-ons like AI Search have more time to answer in **Search**, while other add-ons still show results as they arrive.
+
 ## 1.4
 
 ### New
