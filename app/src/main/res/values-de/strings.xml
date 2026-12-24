@@ -239,6 +239,9 @@
     <string name="release_remux">Vollständige Blu-ray (REMUX)</string>
     <string name="release_encode">Kleinere Encodes</string>
     <string name="release_web">Web-Versionen</string>
+    <string name="surround_sound">Surround-Sound</string>
+    <string name="surround_sound_hint">Setzt Versionen mit 5.1-, 7.1- oder Atmos-Ton nach vorn, auch wenn eine andere Quelle schärfer ist. Aus behält die normale Reihenfolge.</string>
+    <string name="surround_prefer">5.1 und mehr bevorzugen</string>
     <string name="hdr_choice">HDR und Dolby Vision</string>
     <string name="hdr_choice_hint">Was zuerst kommt, wenn ein Titel beides hat. Aus wählt normale Versionen.</string>
     <string name="hdr_dv_first">Dolby Vision zuerst</string>

@@ -470,6 +470,8 @@ class Stream(
     val awkward get() = threeD || hardSubs
     val trueHdAudio = "truehd" in words
     val dtsHdAudio = Regex("dts.?hd").containsMatchIn(words)
+    /** Whether the release names surround audio: 5.1 or 7.1 channels, Atmos or TrueHD. */
+    val surroundAudio = surroundAudioIn(words)
     val multiAudio = Regex("\\b(multi|dual)\\b").containsMatchIn(words)
     val dubbed = Regex("\\bdub(bed)?\\b").containsMatchIn(words)
     // The names without the languages they give for subtitles only, so "🎙️ 🇬🇧 💬 🇬🇧 🇳🇱" or "NL subs" isn't a Dutch dub.
@@ -648,9 +650,19 @@ internal fun audioSummary(words: String): String? {
         Regex("\\bopus\\b").containsMatchIn(words) -> "Opus"
         else -> null
     }
-    val channels = Regex("(?<!\\d)([1257])[ ._]([01])(?![\\d])").find(words)?.let { "${it.groupValues[1]}.${it.groupValues[2]}" }
+    val channels = audioChannels.find(words)?.let { "${it.groupValues[1]}.${it.groupValues[2]}" }
         ?: "2.0".takeIf { "stereo" in words } ?: "Mono".takeIf { Regex("\\bmono\\b").containsMatchIn(words) }
     return listOfNotNull(format, channels).joinToString(" ").ifEmpty { null }
+}
+
+private val audioChannels = Regex("(?<!\\d)([1257])[ ._]([01])(?![\\d]|\\s*(?:gb|gib|mb|mib|tb|kbps|mbps)\\b)", RegexOption.IGNORE_CASE)
+
+/** Surround audio by its release words: 5.1, 7.1, Atmos or TrueHD. Stereo, mono and unknown count as false. */
+internal fun surroundAudioIn(words: String): Boolean {
+    if ("atmos" in words || "truehd" in words) return true
+    return audioChannels.findAll(words).any {
+        (it.groupValues[1] == "5" || it.groupValues[1] == "7") && it.groupValues[2] == "1"
+    }
 }
 
 private val debridServices = listOf(

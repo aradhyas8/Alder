@@ -61,6 +61,7 @@ object StreamsResolver {
     fun preference(context: Context): (Stream) -> Int {
         val release = Settings.release(context)
         val hdr = Settings.hdrPref(context)
+        val surround = Settings.surroundPref(context)
         val dub = Settings.dub(context)
         val language = Settings.audioLanguage(context)
         val audio = if (Settings.decodeAudio(context)) null else AudioCapabilities.getCapabilities(context, AudioAttributes.DEFAULT, null)
@@ -76,7 +77,7 @@ object StreamsResolver {
                 "dv" -> if (s.dolbyVision) 2 else if (s.hdr) 1 else 0
                 "hdr10" -> if (s.hdr) 2 else 0
                 else -> 0
-            } + when (dub) {
+            } + (if (surround == "prefer" && s.surroundAudio) 1 else 0) + when (dub) {
                 "original" -> if (s.dubbed) -2 else 0
                 "mine" -> if (s.mentions(language)) 2 else if (s.multiAudio && s.audioLanguages.isEmpty()) 1 else 0
                 else -> 0

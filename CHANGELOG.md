@@ -18,6 +18,9 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### New
+
+- **Better sound on surround systems.** Put releases with 5.1, 7.1 or Atmos audio first, even when another source is sharper. **Settings → Streams → Surround sound → Prefer 5.1 and up**.
 ### Fixes
 
 - **Slow search add-ons now show their results.** Add-ons like AI Search have more time to answer in **Search**, while other add-ons still show results as they arrive.

@@ -240,6 +240,9 @@
     <string name="release_remux">Blu-ray completo (REMUX)</string>
     <string name="release_encode">Encode più leggeri</string>
     <string name="release_web">Versioni web</string>
+    <string name="surround_sound">Audio surround</string>
+    <string name="surround_sound_hint">Mette prima le versioni con audio 5.1, 7.1 o Atmos, anche se un’altra fonte è più nitida. Disattivato mantiene l’ordine normale.</string>
+    <string name="surround_prefer">Preferisci 5.1 e superiori</string>
     <string name="hdr_choice">HDR e Dolby Vision</string>
     <string name="hdr_choice_hint">Quale viene prima quando un titolo li ha entrambi. Disattivato sceglie versioni normali.</string>
     <string name="hdr_dv_first">Prima Dolby Vision</string>
