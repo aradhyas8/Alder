@@ -21,6 +21,7 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Fixes
 
 - **Open titles with TMDB ids.** Titles stored under a TMDB id now open their details page. **My List** and watch progress stay on the same title.
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4
 
