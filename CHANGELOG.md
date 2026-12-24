@@ -21,6 +21,9 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Fixes
 
 - **Watch Next keeps up when you press Home.** Leave a video with the Home button and your TV's Watch Next row shows your new position.
+- **Watch Next cards show the full poster.** The Google TV home row uses the vertical poster art instead of a cropped still.
+- **Next episodes look right on Google TV.** A series waiting on its next episode shows no empty progress bar in Continue Watching.
+- **Search works when you press Enter.** Press Enter in the Search box to run the search, and Alder no longer crashes there.
 - **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4

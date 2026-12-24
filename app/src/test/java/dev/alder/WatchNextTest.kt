@@ -13,6 +13,48 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class WatchNextTest {
     @Test
+    fun artworkUsesPortraitPosterAndWideThumbnail() {
+        val withPoster = WatchNext.artwork("https://img.example/backdrop.jpg", "https://img.example/poster.jpg")
+        assertEquals("https://img.example/poster.jpg", withPoster.posterArt)
+        assertFalse(withPoster.wide)
+        assertEquals("https://img.example/backdrop.jpg", withPoster.thumbnail)
+
+        val withoutPoster = WatchNext.artwork("https://img.example/backdrop.jpg", null)
+        assertEquals("https://img.example/backdrop.jpg", withoutPoster.posterArt)
+        assertTrue(withoutPoster.wide)
+        assertEquals("https://img.example/backdrop.jpg", withoutPoster.thumbnail)
+
+        val posterOnly = WatchNext.artwork(null, "https://img.example/poster.jpg")
+        assertEquals("https://img.example/poster.jpg", posterOnly.posterArt)
+        assertFalse(posterOnly.wide)
+        assertEquals("https://img.example/poster.jpg", posterOnly.thumbnail)
+    }
+
+    @Test
+    fun nextEpisodeRowsUseNextTypeAndNoPlaybackProgress() {
+        val state = JSONObject().put("timeOffset", 1).put("duration", 2700000).put("video_id", "tt1:1:2")
+        val pending = JSONObject().put("_id", "tt1").put("type", "series").put("state", state)
+        assertEquals(
+            android.media.tv.TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_NEXT to 0,
+            WatchNext.rowMeta(pending),
+        )
+
+        val resume = JSONObject().put("_id", "tt1").put("type", "series")
+            .put("state", JSONObject().put("timeOffset", 600000).put("duration", 2700000).put("video_id", "tt1:1:1"))
+        assertEquals(
+            android.media.tv.TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE to 600000,
+            WatchNext.rowMeta(resume),
+        )
+
+        val movie = JSONObject().put("_id", "tt2").put("type", "movie")
+            .put("state", JSONObject().put("timeOffset", 1).put("video_id", "tt2"))
+        assertEquals(
+            android.media.tv.TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE to 1,
+            WatchNext.rowMeta(movie),
+        )
+    }
+
+    @Test
     fun parsesIso8601Timestamps() {
         val timeWithoutMillis = WatchNext.parseIsoTimestamp("2026-10-28T05:25:04Z")
         assertEquals(1793165104000L, timeWithoutMillis)
