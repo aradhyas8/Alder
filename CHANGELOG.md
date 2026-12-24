@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **Next episodes look right on Google TV.** A series waiting on its next episode shows no empty progress bar in Continue Watching.
+
 ## 1.4
 
 ### New

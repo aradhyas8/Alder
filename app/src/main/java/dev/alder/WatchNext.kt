@@ -73,6 +73,7 @@ object WatchNext {
                 val logoUri = logoUri(context.packageName, context.resources.getResourceEntryName(LOGO_RES))
                 entries.forEach { (item, resolvedBackdrop) ->
                     val state = item.optJSONObject("state") ?: JSONObject()
+                    val (watchNextType, playbackPosition) = rowMeta(item)
                     // A series' video id is "tt123:1:3": season, then episode. Other types (anime) count as one when theirs is.
                     val numbers = episodeNumbers(state.text("video_id"))
                     val series = item.optString("type").let { it == "series" || it != "movie" && numbers != null }
@@ -88,7 +89,7 @@ object WatchNext {
                         .putExtra("background", art).putExtra("videoId", state.text("video_id"))
                     resolver.insert(WatchNextPrograms.CONTENT_URI, ContentValues().apply {
                         put(WatchNextPrograms.COLUMN_TYPE, if (series) WatchNextPrograms.TYPE_TV_EPISODE else WatchNextPrograms.TYPE_MOVIE)
-                        put(WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE, WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE)
+                        put(WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE, watchNextType)
                         put(WatchNextPrograms.COLUMN_TITLE, item.optString("name"))
                         if (series && numbers != null) {
                             put(WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER, numbers.first.toString())
@@ -97,7 +98,7 @@ object WatchNext {
                         put(WatchNextPrograms.COLUMN_POSTER_ART_URI, art ?: poster)
                         put(WatchNextPrograms.COLUMN_POSTER_ART_ASPECT_RATIO,
                             if (art != null) WatchNextPrograms.ASPECT_RATIO_16_9 else WatchNextPrograms.ASPECT_RATIO_2_3)
-                        put(WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, state.optLong("timeOffset").toInt())
+                        put(WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, playbackPosition)
                         put(WatchNextPrograms.COLUMN_DURATION_MILLIS, state.optLong("duration").toInt())
                         put(WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, lastWatched(state))
                         put(WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, item.optString("_id"))
@@ -108,6 +109,16 @@ object WatchNext {
             },
         )
     }.onFailure { android.util.Log.w("Alder", "Watch Next not updated", it) }
+
+    /** Watch Next type and resume position: a queued next episode has no playback progress. */
+    internal fun rowMeta(item: JSONObject): Pair<Int, Int> {
+        val state = item.optJSONObject("state") ?: JSONObject()
+        return if (Library.nextEpisodePending(item)) {
+            WatchNextPrograms.WATCH_NEXT_TYPE_NEXT to 0
+        } else {
+            WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE to state.optLong("timeOffset").toInt()
+        }
+    }
 
     private fun deleteRows(resolver: ContentResolver) {
         if (android.os.Build.VERSION.SDK_INT < 26) return
