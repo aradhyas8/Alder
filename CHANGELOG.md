@@ -21,6 +21,7 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Fixes
 
 - **Search works when you press Enter.** Press Enter in the Search box to run the search, and Alder no longer crashes there.
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4
 
