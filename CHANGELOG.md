@@ -21,6 +21,7 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Fixes
 
 - **Next episodes look right on Google TV.** A series waiting on its next episode shows no empty progress bar in Continue Watching.
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4
 
