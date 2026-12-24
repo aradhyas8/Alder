@@ -326,6 +326,12 @@ internal fun selectedSubtitleTrackIndex(
     else -> 0
 }
 
+/** A later subtitle round never clears files that an earlier successful round found when this round fails or is empty. */
+internal fun subtitleListForRound(previous: List<Subtitle>, result: Result<List<Subtitle>>): List<Subtitle> {
+    val incoming = result.getOrNull() ?: return previous
+    return incoming.ifEmpty { previous }
+}
+
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class OffsettableTextRenderer(
     private val delegate: TextRenderer
@@ -821,7 +827,7 @@ class PlayerActivity : Screen() {
         }) { r ->
             if (round < subsShown || isFinishing || isDestroyed) return@background
             subsShown = round
-            addonSubs = r.getOrDefault(emptyList())
+            addonSubs = subtitleListForRound(addonSubs, r)
             android.util.Log.i("Alder", "addon subtitles: ${addonSubs.size}", r.exceptionOrNull())
             if (options.visibility == View.VISIBLE) {
                 refreshOptionsSubtitles?.invoke()
