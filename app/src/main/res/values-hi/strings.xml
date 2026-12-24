@@ -239,6 +239,9 @@
     <string name="release_remux">पूरा Blu-ray (REMUX)</string>
     <string name="release_encode">छोटे एन्कोड</string>
     <string name="release_web">वेब रिलीज़</string>
+    <string name="surround_sound">सराउंड साउंड</string>
+    <string name="surround_sound_hint">5.1, 7.1 या Atmos ऑडियो वाली रिलीज़ पहले रखता है, भले ही कोई अन्य स्रोत ज़्यादा साफ़ हो। बंद होने पर सामान्य क्रम रहता है।</string>
+    <string name="surround_prefer">5.1 और ऊपर को प्राथमिकता</string>
     <string name="hdr_choice">HDR और Dolby Vision</string>
     <string name="hdr_choice_hint">जब किसी टाइटल में दोनों हों तो कौन पहले आए। बंद सामान्य रिलीज़ चुनता है।</string>
     <string name="hdr_dv_first">पहले Dolby Vision</string>

@@ -90,6 +90,24 @@ class StreamsResolverTest {
     }
 
     @Test
+    fun surroundPreferenceRanksHdSurroundAbove4kStereo() {
+        val uhdStereo = stream("Movie 2160p WEB-DL AAC 2.0", filename = "uhd.mkv")
+        val hdSurround = stream("Movie 1080p WEB-DL DDP5.1", filename = "hd.mkv")
+        val hdStereo = stream("Movie 1080p WEB-DL AAC 2.0", filename = "hd-stereo.mkv")
+        val tv = Device(hevc = true, av1 = false, dolbyVision = false, hdr = true, height = 2160)
+        val input = listOf(hdSurround, uhdStereo, hdStereo)
+        val preferSurround: (Stream) -> Int = { if (it.surroundAudio) 1 else 0 }
+
+        // Off: unchanged sharpest picture first; stereo sources stay.
+        assertEquals(listOf(uhdStereo, hdSurround, hdStereo),
+            StreamsResolver.rank(input, tv, 0, null, null, false) { 0 })
+        // On: 1080p 5.1 comes first, and the 4K stereo source stays in the list.
+        val ranked = StreamsResolver.rank(input, tv, 0, null, null, false, preferSurround)
+        assertEquals(listOf(hdSurround, uhdStereo, hdStereo), ranked)
+        assertEquals(3, ranked.size)
+    }
+
+    @Test
     fun wantedFiltersCamReleases() {
         val cam = stream("Movie (CAM)")
         assertTrue(cam.cam)
