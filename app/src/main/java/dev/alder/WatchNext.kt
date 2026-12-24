@@ -157,6 +157,13 @@ object WatchNext {
         }
     }
 
+    /** The active profile's Continue Watching to publish, or null when only a failed or empty network fetch could be read. */
+    internal fun continueItems(saved: List<JSONObject>?, fetch: () -> List<JSONObject>?): List<JSONObject>? {
+        if (saved != null) return Library.continueWatching(saved)
+        val fetched = runCatching(fetch).getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
+        return Library.continueWatching(fetched)
+    }
+
     private fun backdrop(authKey: String, item: JSONObject): String? = runCatching {
         val type = item.optString("type")
         val id = item.optString("_id")

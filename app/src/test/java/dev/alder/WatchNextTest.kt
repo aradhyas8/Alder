@@ -76,6 +76,44 @@ class WatchNextTest {
     }
 
     @Test
+    fun continueItemsUsesSavedLibraryWithoutFetching() {
+        val saved = listOf(continueItem("tt1", timeOffset = 60_000, lastWatched = "2026-12-23T20:00:00Z"))
+        var fetched = false
+        val items = WatchNext.continueItems(saved) { fetched = true; null }
+
+        assertEquals(listOf("tt1"), items?.map { it.getString("_id") })
+        assertFalse(fetched)
+    }
+
+    @Test
+    fun continueItemsSkipsFailedOrEmptyNetworkFetch() {
+        val failed = WatchNext.continueItems(null) { throw java.io.IOException("offline") }
+        val empty = WatchNext.continueItems(null) { emptyList() }
+        val nullFetch = WatchNext.continueItems(null) { null }
+
+        assertEquals(null, failed)
+        assertEquals(null, empty)
+        assertEquals(null, nullFetch)
+    }
+
+    @Test
+    fun continueItemsFiltersNetworkFetchViaContinueWatching() {
+        val items = WatchNext.continueItems(null) {
+            listOf(
+                continueItem("tt-watched", timeOffset = 0, lastWatched = "2026-12-23T20:00:00Z"),
+                continueItem("tt-play", timeOffset = 60_000, lastWatched = "2026-12-23T19:00:00Z"),
+            )
+        }
+
+        assertEquals(listOf("tt-play"), items?.map { it.getString("_id") })
+    }
+
+    private fun continueItem(id: String, timeOffset: Long, lastWatched: String) = JSONObject()
+        .put("_id", id).put("type", "movie").put("name", "Title $id")
+        .put("state", JSONObject().put("video_id", id).put("timeOffset", timeOffset)
+            .put("duration", 600_000).put("lastWatched", lastWatched))
+
+    @Test
     fun syncAndClearMethodsDoNotHoldMonitorLock() {
         val methods = WatchNext::class.java.declaredMethods.filter { method ->
             method.name == "sync" || method.name.startsWith("sync-") ||
