@@ -21,6 +21,9 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### New
 
 - **Better sound on surround systems.** Put releases with 5.1, 7.1 or Atmos audio first, even when another source is sharper. **Settings → Streams → Surround sound → Prefer 5.1 and up**.
+### Fixes
+
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4
 
