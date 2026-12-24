@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **Watch Next keeps up when you press Home.** Leave a video with the Home button and your TV's Watch Next row shows your new position.
+
 ## 1.4
 
 ### New

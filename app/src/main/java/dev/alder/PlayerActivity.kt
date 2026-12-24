@@ -1707,11 +1707,21 @@ class PlayerActivity : Screen() {
 
     private fun commitPauseCheckpoint() {
         val nextId = nextVideo(onlyAired = false)?.id ?: intent.getStringExtra("nextVideoId")
-        commitStopCheckpoint(
+        val committed = commitStopCheckpoint(
             record = { (if (started) record() else null) ?: item },
             nextVideoId = nextId,
             push = ::push,
         )
+        if (!committed) return
+        val key = authKey ?: return
+        val generation = WatchNext.currentGeneration()
+        // Home button leaves the player in the background: update the launcher's row without returning to Alder.
+        background({
+            val context = applicationContext
+            val locked = Profiles.active(context)?.pin != null
+            val items = if (locked) emptyList() else WatchNext.continueItems(Stremio.savedLibrary(key)) { Stremio.library(key) } ?: return@background
+            WatchNext.sync(context, key, items, locked, generation)
+        }) {}
     }
 
     private fun push(snapshot: JSONObject? = item?.let { JSONObject(it.toString()) }) {
