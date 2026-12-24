@@ -123,11 +123,11 @@ class Addon(val descriptor: JSONObject) {
                     c.optJSONArray("extra").objects().none { it.optBoolean("isRequired") && it.optString("name") != "search" }
             }
             .distinctBy { it.optString("type") to it.optString("id") }
-        val deadline = System.currentTimeMillis() + 5_000
+        val deadline = System.currentTimeMillis() + SEARCH_TIMEOUT_MS
         fun fetch(c: JSONObject): List<Meta> {
             val path = url(arrayOf("catalog", c.getString("type"), c.getString("id"))).removeSuffix(".json")
             val searchUrl = "$path/search=${Uri.encode(query)}.json"
-            val answer = JSONObject(Http.get(searchUrl, timeoutMs = 5_000, strict = true))
+            val answer = JSONObject(Http.get(searchUrl, timeoutMs = SEARCH_TIMEOUT_MS, strict = true))
             // Translation waits at most 1.5 s, and never past the search's own deadline: English results beat none.
             val budget = minOf(1_500L, deadline - System.currentTimeMillis() - 300).coerceAtLeast(0)
             return answer.getJSONArray("metas").objects().inLanguage(budgetMs = budget).metas()

@@ -356,8 +356,9 @@ class PlayerActivity : Screen() {
     private lateinit var player: ExoPlayer
     private lateinit var view: PlayerView
     private val type by lazy { intent.getStringExtra("type") ?: "movie" }
-    private val metaId by lazy { intent.getStringExtra("id")!! }
     private val videoId by lazy { intent.getStringExtra("videoId")!! }
+    private val metaId by lazy { metadataId(intent.getStringExtra("id")!!, videoId) }
+    private val libraryId by lazy { intent.getStringExtra("libraryId") ?: intent.getStringExtra("id")!! }
     private val isTrailer by lazy { intent.getBooleanExtra("isTrailer", false) }
 
     private var item: JSONObject? = null
@@ -900,7 +901,7 @@ class PlayerActivity : Screen() {
         // The stream starts at once from what's known here (the intent, or the library saved on the TV) instead of
         // waiting a round trip to Stremio for the resume point; Stremio's answer corrects it if it moved elsewhere.
         if (known != null) begin(known)
-        background({ Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == metaId } }) { r ->
+        background({ Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == libraryId } }) { r ->
             val cached = r.getOrNull()
             if (cached != null && (item == null || provisionalProgress)) {
                 item = cached
@@ -908,12 +909,12 @@ class PlayerActivity : Screen() {
                 if (known == null) begin(Library.resumeAt(cached, videoId))
             }
         }
-        background({ Stremio.library(key, listOf(metaId)).firstOrNull() }) { result ->
+        background({ Stremio.library(key, listOf(libraryId)).firstOrNull() }) { result ->
             val fresh = result.getOrNull()
             if (fresh != null && newerProgress(fresh, item)) item = fresh
             if (item == null) {
                 provisionalProgress = result.isFailure
-                item = Library.newItem(metaId, type, intent.getStringExtra("name") ?: "", intent.getStringExtra("poster"))
+                item = Library.newItem(libraryId, type, intent.getStringExtra("name") ?: "", intent.getStringExtra("poster"))
             }
             val resume = known ?: item?.let { Library.resumeAt(it, videoId) } ?: 0L
             if (!prepared && !beginStarted) begin(resume)
@@ -1634,7 +1635,7 @@ class PlayerActivity : Screen() {
         val after = videos.getOrNull(videos.indexOf(next) + 1)?.takeIf { it.season != 0 }
         val name = intent.getStringExtra("name") ?: ""
         startActivity(Intent(this, StreamsActivity::class.java)
-            .putExtra("type", type).putExtra("id", metaId).putExtra("name", name)
+            .putExtra("type", type).putExtra("id", metaId).putExtra("libraryId", libraryId).putExtra("name", name)
             .putExtra("poster", intent.getStringExtra("poster")).putExtra("background", intent.getStringExtra("background"))
             .putExtra("videoId", next.id).putExtra("nextVideoId", after?.id)
             .putExtra("label", "$name  ·  S${next.season} E${next.episode}")
@@ -1733,11 +1734,21 @@ class PlayerActivity : Screen() {
 
     private fun commitPauseCheckpoint() {
         val nextId = nextVideo(onlyAired = false)?.id ?: intent.getStringExtra("nextVideoId")
-        commitStopCheckpoint(
+        val committed = commitStopCheckpoint(
             record = { (if (started) record() else null) ?: item },
             nextVideoId = nextId,
             push = ::push,
         )
+        if (!committed) return
+        val key = authKey ?: return
+        val generation = WatchNext.currentGeneration()
+        // Home button leaves the player in the background: update the launcher's row without returning to Alder.
+        background({
+            val context = applicationContext
+            val locked = Profiles.active(context)?.pin != null
+            val items = if (locked) emptyList() else WatchNext.continueItems(Stremio.savedLibrary(key)) { Stremio.library(key) } ?: return@background
+            WatchNext.sync(context, key, items, locked, generation)
+        }) {}
     }
 
     private fun push(snapshot: JSONObject? = item?.let { JSONObject(it.toString()) }) {
@@ -2120,7 +2131,8 @@ class PlayerActivity : Screen() {
         val infoButton = button(getString(R.string.player_info), R.drawable.ic_info) {
             startActivity(Intent(this, DetailsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra("type", type).putExtra("id", metaId)
+                .putExtra("type", type).putExtra("id", metaId).putExtra("libraryId", libraryId)
+                .putExtra("videoId", videoId)
                 .putExtra("name", intent.getStringExtra("name"))
                 .putExtra("poster", intent.getStringExtra("poster"))
                 .putExtra("background", intent.getStringExtra("background")))
