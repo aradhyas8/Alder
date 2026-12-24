@@ -83,6 +83,7 @@ object WatchNext {
                     val art = (resolvedBackdrop ?: item.text("background") ?: Images.backgroundFor(item.optString("_id")))
                         ?.let { Images.sized(it, ART_PX) }
                     val poster = item.text("poster")?.let(Images::sharp)
+                    val artFields = artwork(art, poster)
                     val open = Intent(context, ProfilesActivity::class.java)
                         .putExtra("type", item.optString("type")).putExtra("id", item.optString("_id"))
                         .putExtra("name", item.optString("name")).putExtra("poster", poster)
@@ -95,9 +96,10 @@ object WatchNext {
                             put(WatchNextPrograms.COLUMN_SEASON_DISPLAY_NUMBER, numbers.first.toString())
                             put(WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER, numbers.second.toString())
                         }
-                        put(WatchNextPrograms.COLUMN_POSTER_ART_URI, art ?: poster)
+                        put(WatchNextPrograms.COLUMN_POSTER_ART_URI, artFields.posterArt)
                         put(WatchNextPrograms.COLUMN_POSTER_ART_ASPECT_RATIO,
-                            if (art != null) WatchNextPrograms.ASPECT_RATIO_16_9 else WatchNextPrograms.ASPECT_RATIO_2_3)
+                            if (artFields.wide) WatchNextPrograms.ASPECT_RATIO_16_9 else WatchNextPrograms.ASPECT_RATIO_2_3)
+                        put(WatchNextPrograms.COLUMN_THUMBNAIL_URI, artFields.thumbnail)
                         put(WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, playbackPosition)
                         put(WatchNextPrograms.COLUMN_DURATION_MILLIS, state.optLong("duration").toInt())
                         put(WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, lastWatched(state))
@@ -109,6 +111,12 @@ object WatchNext {
             },
         )
     }.onFailure { android.util.Log.w("Alder", "Watch Next not updated", it) }
+
+    /** Watch Next cards use the portrait poster, with wide art as the thumbnail and fallback. */
+    internal data class Artwork(val posterArt: String?, val wide: Boolean, val thumbnail: String?)
+
+    internal fun artwork(art: String?, poster: String?): Artwork =
+        Artwork(posterArt = poster ?: art, wide = poster == null, thumbnail = art ?: poster)
 
     /** Watch Next type and resume position: a queued next episode has no playback progress. */
     internal fun rowMeta(item: JSONObject): Pair<Int, Int> {
