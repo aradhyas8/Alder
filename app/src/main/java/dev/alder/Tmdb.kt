@@ -1,5 +1,6 @@
 package dev.alder
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -12,6 +13,7 @@ object Tmdb {
     private val memoryCache = ConcurrentHashMap<String, List<CastMember>>()
     private val creditsCache = ConcurrentHashMap<String, Set<String>>()
     private val similarCache = ConcurrentHashMap<String, List<Meta>>()
+    private val languagesCache = ConcurrentHashMap<String, List<Pair<String, String>>>()
 
     fun cast(imdbId: String, type: String): List<CastMember> {
         if (!imdbId.startsWith("tt")) return emptyList()
@@ -138,6 +140,14 @@ object Tmdb {
             // Subscriptions only: rental stores and add-on channels ("Apple TV Store", "… Amazon Channel") aren't a place to browse.
             .filterNot { s -> listOf("Store", "Channel", "Amazon Video", "JustWatch").any { it in s.optString("provider_name") } }
             .take(SERVICES).map { it.optInt("provider_id") to it.optString("provider_name") }
+
+    /** TMDB's languages in the TV's language, sorted by name: code to name. */
+    fun languages(): List<Pair<String, String>> {
+        val tag = language
+        languagesCache[tag]?.let { return it }
+        return parseLanguages(JSONArray(Http.get("$BASE/configuration/languages?api_key=$KEY&language=$tag", keep = true)))
+            .also { languagesCache[tag] = it }
+    }
 
     class Page(val titles: List<Meta>, val total: Int, val last: Boolean)
 
@@ -272,11 +282,20 @@ object Tmdb {
     }
 }
 
-/** Discover's filters: [type] is movie, series or anime; [decade] a year like 2010 (0: before 1980); [year] an exact year; [sort] popular, top or new. */
+/** Discover's filters: [type] is movie, series or anime; [decade] a year like 2010 (0: before 1980); [year] an exact year; [sort] popular, top or new; [language] an original language code. */
 data class DiscoverQuery(val type: String = "movie", val genre: Int? = null, val decade: Int? = null,
-                         val service: Int? = null, val sort: String = "popular", val year: Int? = null) {
+                         val service: Int? = null, val sort: String = "popular", val year: Int? = null,
+                         val language: String? = null) {
     val media get() = if (type == "movie") "movie" else "tv"
 }
+
+/** TMDB's language list as code to name, in the TV's language with English as fallback. */
+internal fun parseLanguages(array: JSONArray): List<Pair<String, String>> =
+    array.objects().mapNotNull { o ->
+        val code = o.optString("iso_639_1").trim()
+        val name = o.optString("name").trim().ifEmpty { o.optString("english_name").trim() }
+        if (code.isEmpty() || name.isEmpty()) null else code to name
+    }.sortedBy { it.second.lowercase() }
 
 /** TMDB's discover search for [q]: films by release date, shows by first air date; anime is Japanese animation. */
 internal fun discoverUrl(q: DiscoverQuery, page: Int, region: String, language: String, today: String, key: String): String {
@@ -284,7 +303,7 @@ internal fun discoverUrl(q: DiscoverQuery, page: Int, region: String, language: 
     val date = if (movie) "primary_release_date" else "first_air_date"
     val params = linkedMapOf<String, String?>("api_key" to key, "language" to language, "include_adult" to "false", "page" to "$page")
     params["with_genres"] = listOfNotNull(16.takeIf { q.type == "anime" }, q.genre).distinct().joinToString(",").ifEmpty { null }
-    if (q.type == "anime") params["with_original_language"] = "ja"
+    params["with_original_language"] = q.language ?: "ja".takeIf { q.type == "anime" }
     when {
         q.year != null -> { params["$date.gte"] = "${q.year}-01-01"; params["$date.lte"] = "${q.year}-12-31" }
         q.decade == 0 -> params["$date.lte"] = "1979-12-31"

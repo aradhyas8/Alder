@@ -1,6 +1,7 @@
 package dev.alder
 
 import android.view.View
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,6 +53,23 @@ class DiscoverTest {
         val p = params(DiscoverQuery(type = "anime", genre = 10759))
         assertEquals("16%2C10759", p["with_genres"])
         assertEquals("ja", p["with_original_language"])
+    }
+
+    @Test fun originalLanguageFilterReplacesAnimeDefault() {
+        assertEquals("ko", params(DiscoverQuery(type = "movie", language = "ko"))["with_original_language"])
+        assertFalse("with_original_language" in params(DiscoverQuery(type = "movie")))
+        assertEquals("ko", params(DiscoverQuery(type = "anime", language = "ko"))["with_original_language"])
+        assertEquals("16", params(DiscoverQuery(type = "anime", language = "ko"))["with_genres"])
+    }
+
+    @Test fun languagesUseLocalNameFallbackToEnglishAndSortByName() {
+        val list = parseLanguages(JSONArray("""[
+            {"iso_639_1":"fr","english_name":"French","name":"Français"},
+            {"iso_639_1":"de","english_name":"German","name":""},
+            {"iso_639_1":"","english_name":"Broken","name":"Broken"},
+            {"iso_639_1":"en","english_name":"English","name":"English"}
+        ]"""))
+        assertEquals(listOf("en" to "English", "fr" to "Français", "de" to "German"), list)
     }
 
     @Test fun decadeServiceAndNewestUseTheRightDates() {

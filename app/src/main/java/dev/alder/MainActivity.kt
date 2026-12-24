@@ -2207,14 +2207,14 @@ class MainActivity : Screen() {
 
     // ---------- Discover ----------
 
-    /** TMDB's genre and service lists, read once per type for this visit. */
-    private val discoverLists = java.util.concurrent.ConcurrentHashMap<String, Pair<List<Pair<Int, String>>, List<Pair<Int, String>>>>()
+    /** TMDB's genre, service and language lists, read once per type for this visit. */
+    private val discoverLists = java.util.concurrent.ConcurrentHashMap<String, Triple<List<Pair<Int, String>>, List<Pair<Int, String>>, List<Pair<String, String>>>>()
 
     private fun discoverKey() = "discover:${profile.id}"
 
     /**
      * Discover: every film and show from TMDB, not only the add-ons' catalogs (Shows and Movies have those). Chips pick
-     * the type, genre, decade, streaming service and order; the choice is kept per profile. Cards carry IMDb ids, so
+     * the type, genre, decade, streaming service, language and order; the choice is kept per profile. Cards carry IMDb ids, so
      * they open, play and save like any other title.
      */
     private fun showDiscover(g: Int) {
@@ -2225,7 +2225,7 @@ class MainActivity : Screen() {
                 runCatching { JSONObject(saved) }.getOrNull()?.let { j ->
                     discover = DiscoverQuery(j.optString("type").takeIf { it in setOf("movie", "series", "anime") } ?: "movie", j.optInt("genre").takeIf { it > 0 },
                         j.optInt("decade", -1).takeIf { it >= 0 }, j.optInt("service").takeIf { it > 0 }, j.optString("sort", "popular"),
-                        j.optInt("year").takeIf { it > 0 })
+                        j.optInt("year").takeIf { it > 0 }, j.optString("language").takeIf { it.isNotBlank() })
                 }
             }
         }
@@ -2234,10 +2234,13 @@ class MainActivity : Screen() {
         content.removeAllViews()
         val media = discover.media
         background({
-            discoverLists.getOrPut(media) { Tmdb.genres(media) to runCatching { Tmdb.services(media) }.getOrDefault(emptyList()) }
+            discoverLists.getOrPut(media) {
+                Triple(Tmdb.genres(media), runCatching { Tmdb.services(media) }.getOrDefault(emptyList()),
+                    runCatching { Tmdb.languages() }.getOrDefault(emptyList()))
+            }
         }) { r ->
             if (g != generation) return@background
-            r.fold({ (genres, services) -> discoverGrid(g, genres, services) }) { e ->
+            r.fold({ (genres, services, languages) -> discoverGrid(g, genres, services, languages) }) { e ->
                 FailureLog.record(FailureLog.Operation.CATALOG, failureOf(e))
                 content.removeAllViews()
                 val retry = failed(failureMessage(R.string.catalog_incomplete, failureOf(e))) { showDiscover(++generation) }
@@ -2252,11 +2255,13 @@ class MainActivity : Screen() {
         discover = query
         getSharedPreferences("home", MODE_PRIVATE).edit().putString(discoverKey(), JSONObject()
             .put("type", query.type).putOpt("genre", query.genre).putOpt("decade", query.decade)
-            .putOpt("year", query.year).putOpt("service", query.service).put("sort", query.sort).toString()).apply()
+            .putOpt("year", query.year).putOpt("service", query.service).put("sort", query.sort)
+            .putOpt("language", query.language).toString()).apply()
         showDiscover(++generation)
     }
 
-    private fun showDiscoverChips(genres: List<Pair<Int, String>>, services: List<Pair<Int, String>>) {
+    private fun showDiscoverChips(genres: List<Pair<Int, String>>, services: List<Pair<Int, String>>,
+                                  languages: List<Pair<String, String>>) {
         val q = discover
         val focused = lastListChip?.takeIf { it in discoverChips }?.tag as? String
         discoverChips.clear()
@@ -2288,6 +2293,9 @@ class MainActivity : Screen() {
             if (services.isNotEmpty()) pick(R.string.discover_on, R.string.discover_all_services, listOf(all to null) + services.map { it.second to it.first }, q.service) {
                 q.copy(service = it as Int?)
             }
+            if (languages.isNotEmpty()) pick(R.string.group_language, R.string.streams_all_languages, listOf(all to null) + languages.map { it.second to it.first }, q.language) {
+                q.copy(language = it as String?)
+            }
             val sorts = listOf(getString(R.string.discover_sort_popular) to "popular", getString(R.string.discover_sort_top) to "top",
                 getString(R.string.discover_sort_new) to "new")
             addChip("sort", "${getString(R.string.list_sort)}: ${sorts.first { it.second == q.sort }.first}", false, list = true) {
@@ -2302,9 +2310,10 @@ class MainActivity : Screen() {
      * The chosen titles, six to a row; TMDB's next page (20 titles) comes as the remote nears the last rows. A short last
      * row waits for the next page, so rows stay full.
      */
-    private fun discoverGrid(g: Int, genres: List<Pair<Int, String>>, services: List<Pair<Int, String>>) {
+    private fun discoverGrid(g: Int, genres: List<Pair<Int, String>>, services: List<Pair<Int, String>>,
+                             languages: List<Pair<String, String>>) {
         if (g != generation) return
-        showDiscoverChips(genres, services)
+        showDiscoverChips(genres, services, languages)
         rows.forEach { r -> r.cards.forEach { it.unload() } }
         rows.clear()
         content.removeAllViews()
@@ -2356,7 +2365,7 @@ class MainActivity : Screen() {
                     FailureLog.record(FailureLog.Operation.CATALOG, reason)
                     if (rows.isEmpty()) {
                         content.removeAllViews()
-                        content.addView(failed(failureMessage(R.string.catalog_incomplete, reason)) { discoverGrid(g, genres, services) },
+                        content.addView(failed(failureMessage(R.string.catalog_incomplete, reason)) { discoverGrid(g, genres, services, languages) },
                             LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(PAD) })
                     }
                 }
