@@ -21,6 +21,9 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Easier to use
 
 - **Find titles in any language.** Filter **Discover** by language, next to **Genre**, **Decade**, **Service** and **Sort**.
+### Fixes
+
+- **Play streams without a crash.** Starting or resuming a stream no longer closes Alder.
 
 ## 1.4
 
