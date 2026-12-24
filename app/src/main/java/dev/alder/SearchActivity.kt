@@ -559,6 +559,13 @@ class SearchActivity : Screen() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::input.isInitialized && searchFieldEnter(currentFocus === input, event.keyCode, event.action, event.hasNoModifiers())) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                main.removeCallbacks(typed)
+                search(true)
+            }
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN) {
             val focus = currentFocus
             if (event.keyCode == KeyEvent.KEYCODE_BACK &&
