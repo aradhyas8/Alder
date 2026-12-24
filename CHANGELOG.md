@@ -20,6 +20,7 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ### Fixes
 
+- **Open titles with TMDB ids.** Titles stored under a TMDB id now open their details page. **My List** and watch progress stay on the same title.
 - **Watch Next keeps up when you press Home.** Leave a video with the Home button and your TV's Watch Next row shows your new position.
 - **Watch Next cards show the full poster.** The Google TV home row uses the vertical poster art instead of a cropped still.
 - **Next episodes look right on Google TV.** A series waiting on its next episode shows no empty progress bar in Continue Watching.

@@ -23,6 +23,7 @@ internal fun readyStreams(answers: Array<List<Stream>?>, allowGaps: Boolean): Li
 
 class StreamsActivity : Screen() {
     private val pick by lazy { intent.getBooleanExtra("pick", false) || Settings.alwaysList(this) }
+    private val metaId by lazy { metadataId(intent.getStringExtra("id").orEmpty(), intent.getStringExtra("videoId")) }
 
     private lateinit var art: ImageView
     private lateinit var addonText: android.widget.TextView
@@ -49,7 +50,7 @@ class StreamsActivity : Screen() {
         val key = authKey ?: return finish()
         val type = intent.getStringExtra("type") ?: "movie"
         val videoId = intent.getStringExtra("videoId")!!
-        val languages = StreamsResolver.automaticLanguages(this, intent.getStringExtra("id"))
+        val languages = StreamsResolver.automaticLanguages(this, metaId)
         if (!pick && languages.isNotEmpty()) {
             // The ordered retry queue stays in the player so large add-on lists never go through an Intent.
             startActivity(Intent(this, PlayerActivity::class.java).putExtras(intent).apply { removeExtra("sources") })
@@ -66,8 +67,7 @@ class StreamsActivity : Screen() {
             addView(fallback, FrameLayout.LayoutParams(-1, -1))
             addView(logo, FrameLayout.LayoutParams(-1, -1))
         }
-        Images.load(intent.getStringExtra("logo") ?: Images.logoFor(intent.getStringExtra("id").orEmpty()),
-            logo, dp(200), failed = { logo.visibility = View.GONE }) { fallback.visibility = View.GONE }
+        Images.load(intent.getStringExtra("logo") ?: Images.logoFor(metaId), logo, dp(200), failed = { logo.visibility = View.GONE }) { fallback.visibility = View.GONE }
         val episodeInfo = column(Gravity.START).apply {
             addView(text(listOfNotNull(where.firstOrNull(), intent.getStringExtra("runtime"))
                 .joinToString(" · "), SMALL, bold = true, color = TEXT_2).onArt())
@@ -303,7 +303,7 @@ class StreamsActivity : Screen() {
      */
     private fun showLanguages(streams: List<Stream>, redraw: () -> Unit) {
         val hasEnglish = streams.any { it.audioLanguages.isEmpty() || it.multiAudio }
-        val mine = Languages.base(Settings.preferredAudio(this, intent.getStringExtra("id")))
+        val mine = Languages.base(Settings.preferredAudio(this, metaId))
         val codes = (streams.flatMap { it.audioLanguages } + listOfNotNull("en".takeIf { hasEnglish })).distinct()
             .sortedWith(compareBy({ it != mine }, { it != "en" }, ::languageName))
         if (!audioOpened) {
@@ -370,7 +370,7 @@ class StreamsActivity : Screen() {
      * stream preferences. The sort is stable, so ties keep the addon's order.
      */
     private fun rank(streams: List<Stream>, videoId: String): List<Stream> =
-        StreamsResolver.rank(this, streams, videoId, intent.getStringExtra("id"), intent.getIntExtra("maxHeight", 0))
+        StreamsResolver.rank(this, streams, videoId, metaId, intent.getIntExtra("maxHeight", 0))
 
     private fun preference(): (Stream) -> Int = StreamsResolver.preference(this)
 
