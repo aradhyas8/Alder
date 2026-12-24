@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Easier to use
+
+- **Find titles in any language.** Filter **Discover** by language, next to **Genre**, **Decade**, **Service** and **Sort**.
+
 ## 1.4
 
 ### New
