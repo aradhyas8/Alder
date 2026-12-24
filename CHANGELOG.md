@@ -18,6 +18,10 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+### Fixes
+
+- **Open titles with TMDB ids.** Titles stored under a TMDB id now open their details page. **My List** and watch progress stay on the same title.
+
 ## 1.4
 
 ### New
