@@ -44,11 +44,17 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleExtractor
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
@@ -1011,6 +1017,25 @@ class PlayerActivity : Screen() {
         Settings.pickedInPlayer(this, metaId, subtitles = code, video = videoId, subtitle = pick)
     }
 
+    /** Progressive or HLS only: DefaultMediaSourceFactory reflects into the DASH module, which Alder does not ship. */
+    private fun mediaSource(item: MediaItem, dataSource: DefaultDataSource.Factory, extractors: ExtractorsFactory, hls: Boolean): MediaSource {
+        val main = if (hls) HlsMediaSource.Factory(dataSource).createMediaSource(item)
+            else ProgressiveMediaSource.Factory(dataSource, extractors).createMediaSource(item)
+        val subs = item.localConfiguration?.subtitleConfigurations.orEmpty()
+        if (subs.isEmpty()) return main
+        val parserFactory = DefaultSubtitleParserFactory()
+        val sources = mutableListOf(main)
+        for (sub in subs) {
+            val format = Format.Builder().setSampleMimeType(sub.mimeType).setLanguage(sub.language)
+                .setSelectionFlags(sub.selectionFlags).setRoleFlags(sub.roleFlags)
+                .setLabel(sub.label).setId(sub.id).build()
+            if (!parserFactory.supportsFormat(format)) continue
+            val subExtractors = ExtractorsFactory { arrayOf(SubtitleExtractor(parserFactory.create(format), format)) }
+            sources += ProgressiveMediaSource.Factory(dataSource, subExtractors).createMediaSource(MediaItem.fromUri(sub.uri))
+        }
+        return if (sources.size == 1) main else MergingMediaSource(*sources.toTypedArray())
+    }
+
     /** Plays the current source from [position], with its own request headers (debrid proxies need them). */
     private fun load(position: Long, message: String? = null, play: Boolean = true) {
         if (sources.isEmpty() || isFinishing || isDestroyed) return
@@ -1099,9 +1124,10 @@ class PlayerActivity : Screen() {
             })).build()
         // Files with no index (.ts, raw audio, some .avi) seek by their bitrate instead of not at all: ExoPlayer turns
         // every seek in a file it can't seek into a jump to 0:00, so scrubbing restarted the movie.
+        val dataSource = DefaultDataSource.Factory(this, http)
         val extractors = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true).setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
-        player.setMediaSource(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http), extractors).createMediaSource(item), position) // files too: shifted subtitles
+        player.setMediaSource(mediaSource(item, dataSource, extractors, asHls), position) // files too: shifted subtitles
         lastPosition = position
         prepared = true
         player.prepare()
