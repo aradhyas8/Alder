@@ -25,7 +25,8 @@ function say(el, text) {
 /* A stack of real captures. show() puts one on top; the poster row slides if dir is given. */
 function stack(box, ids, path, now, mode) {
   const rows = mode === 'rows', sweep = mode === 'sweep';
-  const frames = new Map([[now, { el: box.querySelector('.frame'), ready: Promise.resolve() }]]);
+  let shown = box.querySelector('.frame');       // on screen; `now` can be ahead of it while a picture loads
+  const frames = new Map([[now, { el: shown, ready: Promise.resolve() }]]);
   function frame(i) {
     if (!frames.has(i)) {
       const el = document.createElement('div'), src = `assets/${path}${ids[i]}.webp`;
@@ -37,13 +38,16 @@ function stack(box, ids, path, now, mode) {
   }
   return {
     now: () => now,
-    load: (i) => ids[i] && frame(i),
+    load: (i) => i in ids && frame(i),
     async show(to, dir = 0) {
-      if (!ids[to] || to === now) return false;
-      const prev = frame(now).el, next = frame(to);
+      if (!(to in ids) || to === now) return false;
+      const next = frame(to);
       now = to;
       await next.ready;
       if (now !== to) return false;             // a later choice won
+      const prev = shown;
+      if (next.el === prev) return true;        // back to the picture that never left
+      shown = next.el;
       prev.after(next.el);
       box.querySelectorAll('.frame').forEach((f) => { if (f !== next.el && f !== prev) f.remove(); });
       if (still) return true;
