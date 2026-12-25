@@ -21,6 +21,7 @@ each entry that does not follow these rules. Then rename that heading to the ver
 ### Easier to use
 
 - **Find titles in any language.** Filter **Discover** by language, next to **Genre**, **Decade**, **Service** and **Sort**.
+- **See Alder before you install it.** The new website shows real TV screens and how Alder picks a source for you. The Downloader code is one press away.
 ### New
 
 - **Better sound on surround systems.** Put releases with 5.1, 7.1 or Atmos audio first, even when another source is sharper. **Settings → Streams → Surround sound → Prefer 5.1 and up**.
