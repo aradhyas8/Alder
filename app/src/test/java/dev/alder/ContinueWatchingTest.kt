@@ -84,6 +84,36 @@ class ContinueWatchingTest {
         assertEquals(0, Library.newEpisodeCount("series", false, setOf("s:1:1"), long, "aired", "2026-01-01T00:00:00Z", isAired))
     }
 
+    @Test
+    fun deduplicatesAliasesAcrossNamespacesAndKeepsDistinctTitles() {
+        val tmdb = entry("tmdb:12345", "movie", 60_000, 7_200_000).apply {
+            put("name", "The Odyssey")
+            put("releaseInfo", "2026")
+            state.put("lastWatched", "2026-12-20T10:00:00.000Z")
+        }
+        val imdb = entry("tt9999999", "movie", 120_000, 7_200_000).apply {
+            put("name", "The Odyssey")
+            put("releaseInfo", "2026")
+            state.put("lastWatched", "2026-12-20T10:00:00.000Z")
+        }
+        val remake = entry("tt1111111", "movie", 45_000, 7_200_000).apply {
+            put("name", "The Odyssey")
+            put("releaseInfo", "1997")
+            state.put("lastWatched", "2026-12-19T10:00:00.000Z")
+        }
+        val series = entry("tt2222222", "series", 30_000, 3_600_000).apply {
+            put("name", "The Odyssey")
+            put("releaseInfo", "2026")
+            state.put("lastWatched", "2026-12-18T10:00:00.000Z")
+        }
+
+        val shelf = Library.continueWatching(listOf(tmdb, imdb, remake, series))
+        // Prefers canonical IMDb ID on timestamp tie, keeps distinct IMDb remake and series type separate.
+        assertEquals(listOf("tt9999999", "tt1111111", "tt2222222"), shelf.map { it.optString("_id") })
+        assertEquals(listOf("tmdb:12345"), Library.staleDuplicatesToClear(listOf(tmdb, imdb, remake), imdb).map { it.optString("_id") })
+        assertEquals("기생충", Library.normalizeTitleKey("기생충!"))
+    }
+
     private fun entry(id: String, type: String, offset: Long, duration: Long) =
         Library.newItem(id, type, id, null).apply {
             state.put("lastWatched", "2026-11-12T12:00:00.000Z")
