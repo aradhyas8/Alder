@@ -23,17 +23,120 @@ internal object SubtitleFiles {
 
     /** Blocks on the network: off the main thread. */
     fun prepare(dir: File, sub: Subtitle): Ready {
-        val name = "sub-" + java.security.MessageDigest.getInstance("SHA-256").digest(sub.url.toByteArray())
+        val name = "sub3-" + java.security.MessageDigest.getInstance("SHA-256").digest(sub.url.toByteArray())
             .joinToString("") { "%02x".format(it) }.take(32)
         File(dir, "$name.txt").takeIf { it.exists() }?.let { it.setLastModified(System.currentTimeMillis()); return Ready(it, mimeOf(it.readText())) }
-        val text = decode(unpack(Http.bytes(sub.url, strict = true)), sub.lang)
+        val (rawUrl, sencHint) = SubtitleDecoder.rawSubtitleUrl(sub.url)
+        val rawBytes = if (rawUrl != sub.url) {
+            runCatching { Http.bytes(rawUrl, strict = true) }.getOrElse { Http.bytes(sub.url, strict = true) }
+        } else {
+            Http.bytes(sub.url, strict = true)
+        }
+        val decoded = decode(unpack(rawBytes), sub.lang, sencHint)
+        val mime = mimeOf(decoded)
+        val text = if (mime == MimeTypes.TEXT_SSA) decoded else sanitizeSrtVtt(decoded, mime == MimeTypes.TEXT_VTT)
         dir.mkdirs()
         // Files not used for a week go; a new one is written whole, then named, so a cut write is never served.
         val weekAgo = System.currentTimeMillis() - 7 * 24 * 3600_000L
-        dir.listFiles()?.filter { it.name.startsWith("sub-") && it.lastModified() < weekAgo }?.forEach { it.delete() }
+        dir.listFiles()?.filter { (it.name.startsWith("sub-") || it.name.startsWith("sub2-") || it.name.startsWith("sub3-")) && it.lastModified() < weekAgo }?.forEach { it.delete() }
         val file = File(dir, "$name.txt")
         File.createTempFile(name, ".tmp", dir).apply { writeText(text); if (!renameTo(file)) { delete(); error("subtitle not saved") } }
-        return Ready(file, mimeOf(text))
+        return Ready(file, mime)
+    }
+
+    private val inlineTimingRegex = Regex(
+        """((?:\d{1,2}:)?\d{1,2}:\d{2}[,.]\d{1,3})\s*(?:--->|-->|>>>|->|=>)\s*((?:\d{1,2}:)?\d{1,2}:\d{2}[,.]\d{1,3})"""
+    )
+
+    private fun parseTsToMs(raw: String): Long? {
+        val parts = raw.trim().replace(',', '.').split(':')
+        return when (parts.size) {
+            3 -> {
+                val h = parts[0].toLongOrNull() ?: return null
+                val m = parts[1].toLongOrNull() ?: return null
+                val secParts = parts[2].split('.')
+                val s = secParts[0].toLongOrNull() ?: return null
+                val msStr = secParts.getOrNull(1) ?: "0"
+                val ms = when (msStr.length) {
+                    1 -> (msStr.toLongOrNull() ?: 0L) * 100L
+                    2 -> (msStr.toLongOrNull() ?: 0L) * 10L
+                    else -> msStr.take(3).toLongOrNull() ?: 0L
+                }
+                h * 3_600_000L + m * 60_000L + s * 1_000L + ms
+            }
+            2 -> {
+                val m = parts[0].toLongOrNull() ?: return null
+                val secParts = parts[1].split('.')
+                val s = secParts[0].toLongOrNull() ?: return null
+                val msStr = secParts.getOrNull(1) ?: "0"
+                val ms = when (msStr.length) {
+                    1 -> (msStr.toLongOrNull() ?: 0L) * 100L
+                    2 -> (msStr.toLongOrNull() ?: 0L) * 10L
+                    else -> msStr.take(3).toLongOrNull() ?: 0L
+                }
+                m * 60_000L + s * 1_000L + ms
+            }
+            else -> null
+        }
+    }
+
+    private fun formatTs(ms: Long, isVtt: Boolean): String {
+        val safe = ms.coerceAtLeast(0L)
+        val h = safe / 3_600_000L
+        val m = (safe % 3_600_000L) / 60_000L
+        val s = (safe % 60_000L) / 1_000L
+        val rem = safe % 1_000L
+        val sep = if (isVtt) '.' else ','
+        return String.format(java.util.Locale.US, "%02d:%02d:%02d%c%03d", h, m, s, sep, rem)
+    }
+
+    /**
+     * Repairs malformed SRT/VTT subtitles: splits glued inline timestamps
+     * (e.g. `묻지도 마십쇼00:39:09,664 --> 00:39:13,133기다려봐`), normalizes malformed arrows
+     * (`>>>`, `--->`, `->`, `=>`) to ` --> `, and ensures blank lines separate adjacent cues.
+     */
+    internal fun sanitizeSrtVtt(text: String, isVtt: Boolean = false): String {
+        val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
+        val out = ArrayList<String>()
+        for (rawLine in normalized.lines()) {
+            var rest = rawLine
+            var guard = 0
+            while (guard < 16) {
+                val m = inlineTimingRegex.find(rest) ?: break
+                guard++
+                val prefix = rest.substring(0, m.range.first).trim()
+                val sMs = parseTsToMs(m.groupValues[1]) ?: break
+                val eMs = (parseTsToMs(m.groupValues[2]) ?: break).coerceAtLeast(sMs)
+                val timingLine = "${formatTs(sMs, isVtt)} --> ${formatTs(eMs, isVtt)}"
+                if (prefix.isNotEmpty()) {
+                    out.add(prefix)
+                    out.add("")
+                } else if (out.isNotEmpty()) {
+                    val prev = out.last().trim()
+                    if (prev.isNotEmpty() && !prev.all { it.isDigit() }) {
+                        out.add("")
+                    }
+                }
+                val after = rest.substring(m.range.last + 1).trimStart()
+                if (inlineTimingRegex.containsMatchIn(after)) {
+                    out.add(timingLine)
+                    rest = after
+                    continue
+                }
+                if (prefix.isEmpty() && isVtt && after.isNotEmpty() && (':' in after || '%' in after) && after.all { it.code <= 127 }) {
+                    out.add("$timingLine $after")
+                } else {
+                    out.add(timingLine)
+                    if (after.isNotEmpty()) out.add(after)
+                }
+                rest = ""
+                break
+            }
+            if (rest.isNotEmpty() || rawLine.isBlank()) {
+                out.add(rest)
+            }
+        }
+        return out.joinToString("\n") + "\n"
     }
 
     /** The subtitle inside a .zip or .gz, or the bytes as they are. */
@@ -49,33 +152,9 @@ internal object SubtitleFiles {
         else -> bytes
     }
 
-    /** UTF-8 (or UTF-16 with its mark) when it reads cleanly, else the Windows code page its language used. */
-    internal fun decode(bytes: ByteArray, lang: String): String {
-        if (bytes.size >= 2 && (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() || bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()))
-            return String(bytes, Charsets.UTF_16)
-        val utf8 = try {
-            Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
-        } catch (e: CharacterCodingException) { null }
-        return (utf8 ?: String(bytes, legacy(lang))).removePrefix("\uFEFF")
-    }
-
-    // ponytail: by language, not by reading the bytes (no detector library); right for the files add-ons serve.
-    private fun legacy(lang: String): Charset = Charset.forName(when (Languages.code(lang)?.let(Languages::base)) {
-        "ar", "fa", "ur" -> "windows-1256"
-        "ru", "uk", "bg", "sr", "mk", "be" -> "windows-1251"
-        "pl", "cs", "sk", "hu", "ro", "hr", "sl", "bs", "sq" -> "windows-1250"
-        "el" -> "windows-1253"
-        "tr", "az" -> "windows-1254"
-        "he", "yi" -> "windows-1255"
-        "lt", "lv", "et" -> "windows-1257"
-        "vi" -> "windows-1258"
-        "th" -> "TIS-620"
-        "zh" -> "GBK"
-        "ja" -> "Shift_JIS"
-        "ko" -> "EUC-KR"
-        else -> "windows-1252"
-    })
+    /** Full Unicode / legacy-charset decoding via SubtitleDecoder. */
+    internal fun decode(bytes: ByteArray, lang: String, sencHint: String? = null): String =
+        SubtitleDecoder.decode(bytes, lang, sencHint)
 
     internal fun mimeOf(text: String): String = text.trimStart().let {
         when {
