@@ -244,6 +244,9 @@
     <string name="release_remux">Blu-ray كامل (REMUX)</string>
     <string name="release_encode">ملفات مُرمّزة أصغر</string>
     <string name="release_web">إصدارات الويب</string>
+    <string name="surround_sound">صوت محيطي</string>
+    <string name="surround_sound_hint">يضع الإصدارات بصوت 5.1 أو 7.1 أو Atmos أولًا، حتى إذا كان مصدر آخر أكثر وضوحًا. عند الإيقاف يبقى الترتيب العادي.</string>
+    <string name="surround_prefer">تفضيل 5.1 وما فوق</string>
     <string name="hdr_choice">HDR وDolby Vision</string>
     <string name="hdr_choice_hint">اختر أيهما يُفضّل عند توفّر الاثنين. عند الإيقاف، يختار Alder الإصدارات العادية.</string>
     <string name="hdr_dv_first">Dolby Vision أولًا</string>

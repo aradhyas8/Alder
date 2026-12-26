@@ -1,185 +1,183 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e0c0a">
-  <meta name="description" content="Alder brings your Stremio films and shows to Android TV, Google TV, and Fire TV. Pick something, press Play, settle in.">
-  <meta property="og:title" content="Alder — make room for movie night">
-  <meta property="og:description" content="Your Stremio library, at home on the big screen.">
-  <meta property="og:image" content="assets/alder-card.webp">
-  <title>Alder — make room for movie night</title>
-  <link rel="icon" type="image/svg+xml" href="assets/alder-mark.svg">
-  <link rel="preload" href="assets/living-room.webp" as="image">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alder: Stremio for your TV</title>
+<meta name="description" content="Alder is a free Stremio app for Android TV, Google TV and Fire TV. Press Play and it picks the source for you.">
+<meta name="theme-color" content="#0e0c0a">
+<link rel="canonical" href="https://aradhyas8.github.io/Alder/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aradhyas8.github.io/Alder/">
+<meta property="og:title" content="Alder: Stremio for your TV">
+<meta property="og:description" content="Press Play and Alder picks the source for you. Free for Android TV, Google TV and Fire TV.">
+<meta property="og:image" content="https://aradhyas8.github.io/Alder/assets/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/alder-mark.svg">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<a class="skip" href="#get">Skip to install</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.500A2.500 2.500 0 0 0 12.500 4h-6A2.500 2.500 0 0 0 4 6.500v6A2.500 2.500 0 0 0 6.500 15H9"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.500 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.500 6 6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.55-.17.55-.38 0-.19-.01-.82-.01-1.490-2.010.37-2.530-.49-2.690-.94-.09-.23-.48-.94-.82-1.130-.28-.15-.68-.52-.01-.53.63-.01 1.080.58 1.230.82.72 1.210 1.870.87 2.330.66.07-.52.28-.87.51-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.08-.2-.36-1.020.08-2.120 0 0 .67-.21 2.200.82a7.600 7.600 0 0 1 4 0c1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.08 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480 0 1.070-.01 1.930-.01 2.200 0 .21.15.46.55.38A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8Z"/></symbol>
+</svg>
 
-  <header class="site-header">
-    <div class="shell header-inner">
-      <a class="brand" href="#top" aria-label="Alder home"><img src="assets/alder-mark.svg" alt="" width="22" height="22"><span>Alder</span></a>
-      <nav aria-label="Main navigation"><a href="#tonight">Tonight</a><a href="#profiles">Profiles</a><a href="#devices">Devices</a><a href="#install">Install</a></nav>
-      <a class="pill glass" href="https://github.com/aradhyas8/Alder/releases/latest">Download <span aria-hidden="true">↗</span></a>
+<div class="light" id="light" aria-hidden="true"><img class="on" data-id="home/deadpool" src="assets/home/deadpool-glow.webp" alt=""></div>
+
+<header class="hero">
+  <div class="wrap top">
+    <a class="brand" href="#"><img src="assets/alder-mark.svg" alt="" width="32" height="32">Alder</a>
+    <nav aria-label="Main">
+      <a class="quiet" href="#features">Features</a>
+      <a class="quiet" href="#get">Install</a>
+      <a class="quiet" href="#questions">Questions</a>
+      <a class="quiet" href="https://github.com/aradhyas8/Alder"><svg aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+    </nav>
+  </div>
+  <div class="wrap pitch">
+    <h1>Press play, <em>it plays</em></h1>
+    <p class="lead">A free Stremio app for Android TV and Fire TV. You choose the film, Alder finds a source that works.</p>
+    <div class="grab" id="grab">
+      <a class="cta" href="#get" id="open" aria-expanded="false" aria-controls="code">Get Alder for TV</a>
+      <div class="code" id="code" inert><span class="digits" role="img" aria-label="9638679"><i style="--n:0" aria-hidden="true">9</i><i style="--n:1" aria-hidden="true">6</i><i style="--n:2" aria-hidden="true">3</i><i style="--n:3" aria-hidden="true">8</i><i style="--n:4" aria-hidden="true">6</i><i style="--n:5" aria-hidden="true">7</i><i style="--n:6" aria-hidden="true">9</i></span><button class="cta" data-copy><i class="swap" aria-hidden="true"><svg><use href="#i-copy"/></svg><svg><use href="#i-tick"/></svg></i><span data-label>Copy</span></button></div>
     </div>
-  </header>
-
-  <main id="main">
-    <!-- 1 · The room -->
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="stage" aria-hidden="true">
-        <img class="room" src="assets/living-room.webp" alt="" width="1536" height="1024">
-        <div class="spill"></div>
-        <div class="tv tv--wall">
-          <div class="screen cycle">
-            <img src="assets/home.webp" alt="" width="1920" height="1080">
-            <img src="assets/title.webp" alt="" width="1920" height="1080">
-            <img src="assets/sources.jpg" alt="" width="1600" height="900">
-            <img src="assets/profiles.jpg" alt="" width="1600" height="900">
-          </div>
-          <span class="led"></span>
-        </div>
-        <div class="console-glow"></div>
+    <p class="fine" id="fine"><span>Needs Android 6 or newer. No debrid account needed.</span><span inert>Type this in the Downloader app on your TV, or <a href="https://github.com/aradhyas8/Alder/releases/latest/download/Alder.apk">download the APK</a>.</span></p>
+  </div>
+  <div id="stage">
+    <div class="wrap tv">
+      <div class="screen" id="tv">
+        <div class="frame"><img src="assets/home/deadpool.webp" width="1664" height="936" fetchpriority="high" alt="Alder Home on a TV. The chosen film fills the screen, with one row of posters below it."><img class="row" src="assets/home/deadpool.webp" alt=""><img class="txt" src="assets/home/deadpool.webp" alt=""></div>
       </div>
-
-      <div class="hero-card glass">
-        <p class="eyebrow"><span class="dot"></span>House lights down</p>
-        <h1 id="hero-title">Make room for <em>movie night.</em></h1>
-        <p>Your Stremio films and shows, at home on the big screen. Pick something, press Play, settle in.</p>
-        <a class="button" href="https://github.com/aradhyas8/Alder/releases/latest">Get Alder for TV <span aria-hidden="true">↗</span></a>
-        <p class="fine">Free · Android TV, Google TV, Fire TV</p>
-      </div>
-
-      <a class="scroll-cue" href="#tonight">Tonight's programme <span aria-hidden="true">↓</span></a>
-    </section>
-
-    <!-- 2 · Tonight -->
-    <section class="tonight" id="tonight" aria-labelledby="tonight-title">
-      <div class="shell">
-        <p class="eyebrow">Tonight</p>
-        <h2 id="tonight-title">From the sofa<br>to the film, quickly.</h2>
-      </div>
-
-      <div class="shell tonight-grid">
-        <div class="pinned" aria-hidden="true">
-          <div class="tv">
-            <div class="screen" id="tonight-screen">
-              <img class="on" src="assets/home.webp" alt="" width="1920" height="1080">
-              <img src="assets/title.webp" alt="" width="1920" height="1080" loading="lazy">
-              <img src="assets/sources.jpg" alt="" width="1600" height="900" loading="lazy">
-              <img src="assets/tracks.jpg" alt="" width="1600" height="900" loading="lazy">
-            </div>
-          </div>
-        </div>
-
-        <ol class="steps">
-          <li data-screen="0">
-            <span class="num">01</span>
-            <h3>Find something good</h3>
-            <p>Home shows one film at a time, full screen, with what you were watching right underneath.</p>
-            <div class="tv tv--inline"><div class="screen"><img src="assets/home.webp" alt="Alder home screen with a featured film and a Continue row" width="1920" height="1080" loading="lazy"></div></div>
-          </li>
-          <li data-screen="1">
-            <span class="num">02</span>
-            <h3>Press Play</h3>
-            <p>Alder picks a source your TV can play and starts it. If a link fails, it tries the next one from the same moment.</p>
-            <div class="tv tv--inline"><div class="screen"><img src="assets/title.webp" alt="Alder title page with one Play button" width="1920" height="1080" loading="lazy"></div></div>
-          </li>
-          <li data-screen="2">
-            <span class="num">03</span>
-            <h3>Choose, if you want to</h3>
-            <p>Hold OK to see every source, with the best match on top and its quality and size beside it.</p>
-            <div class="tv tv--inline"><div class="screen"><img src="assets/sources.jpg" alt="Alder sources list with a best match" width="1600" height="900" loading="lazy"></div></div>
-          </li>
-          <li data-screen="3">
-            <span class="num">04</span>
-            <h3>Your sound, your subtitles</h3>
-            <p>Change audio or subtitles mid-film without losing your place. Then the controls step back.</p>
-            <div class="tv tv--inline"><div class="screen"><img src="assets/tracks.jpg" alt="Alder audio and subtitles panel over a film" width="1600" height="900" loading="lazy"></div></div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- 3 · A seat for everyone -->
-    <section class="profiles" id="profiles" aria-labelledby="profiles-title">
-      <div class="shell profiles-grid">
-        <div class="tv"><div class="screen"><img src="assets/profiles.jpg" alt="Alder profile picker asking who's here tonight" width="1600" height="900" loading="lazy"></div></div>
-        <div class="profiles-copy">
-          <p class="eyebrow">A seat for everyone</p>
-          <h2 id="profiles-title">Who's here<br>tonight?</h2>
-          <p>Each person gets a profile with their own Stremio account, watch history, and recommendations. Add a PIN when a profile needs one.</p>
-          <p class="fine rule">Up to five profiles. Library and progress stay in sync with Stremio.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4 · Every room -->
-    <section class="devices" id="devices" aria-labelledby="devices-title">
-      <div class="shell">
-        <p class="eyebrow">Every room</p>
-        <h2 id="devices-title">Starting with<br>the big screen.</h2>
-        <p class="lead">Alder is made for the TV first. Other screens in the house may follow.</p>
-      </div>
-      <ul class="shell shelf">
-        <li class="device device--tv is-ready">
-          <div class="shape"><div class="screen"><img src="assets/home.webp" alt="" width="1920" height="1080" loading="lazy"></div></div>
-          <h3>TV</h3><p>Android TV, Google TV, Fire TV</p><span class="status">Available now</span>
-        </li>
-        <li class="device device--phone">
-          <div class="shape"></div>
-          <h3>Phone</h3><p>Android</p><span class="status">Not yet</span>
-        </li>
-        <li class="device device--laptop">
-          <div class="shape"></div>
-          <h3>Computer</h3><p>Mac</p><span class="status">Not yet</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 5 · Bring it home -->
-    <section class="install" id="install" aria-labelledby="install-title">
-      <div class="shell install-grid">
-        <div>
-          <p class="eyebrow">Bring it home</p>
-          <h2 id="install-title">Three steps<br>to the sofa.</h2>
-          <a class="button" href="https://github.com/aradhyas8/Alder/releases/latest">Get the latest APK <span aria-hidden="true">↗</span></a>
-        </div>
-        <ol class="install-steps">
-          <li><span class="num">01</span><div><h3>Set up Stremio</h3><p>Sign in on your phone or computer and install your debrid stream add-ons.</p></div></li>
-          <li><span class="num">02</span><div><h3>Install Alder</h3><p>Download Alder.apk from the latest release and install it on your TV.</p></div></li>
-          <li><span class="num">03</span><div><h3>Sign in on your TV</h3><p>Open Alder and enter the code on screen in Stremio.</p></div></li>
-        </ol>
-      </div>
-      <div class="shell needs">
-        <p>Needs Android 6.0 or newer, a Stremio account with debrid stream add-ons, and a way to install an APK.</p>
-        <a href="https://github.com/aradhyas8/Alder#install">Read the setup guide ↗</a>
-      </div>
-    </section>
-  </main>
-
-  <!-- 6 · Lights up -->
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <div><a class="brand" href="#top"><img src="assets/alder-mark.svg" alt="" width="22" height="22"><span>Alder</span></a><p>Settle in. Stay a while.</p></div>
-      <nav aria-label="Footer navigation"><a href="https://github.com/aradhyas8/Alder">Source code</a><a href="https://github.com/aradhyas8/Alder/releases/latest">Latest release</a></nav>
-      <p>Free software · GPL-3.0<br>Alder is not affiliated with Stremio.</p>
     </div>
+    <div class="wrap under">
+      <p id="film">Deadpool &amp; Wolverine</p>
+      <button class="key glass" id="prev" aria-label="Previous film"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+      <button class="key glass" id="pause" aria-label="Pause the slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ps" fill="currentColor" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/><path class="pl" fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
+      <button class="key glass" id="next" aria-label="Next film"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="pick" id="pick">
+  <div class="stage">
+    <div class="wrap">
+      <h2>Alder picks the source for you</h2>
+      <p class="lead">Your add-ons can return dozens of files. Alder skips the ones your TV can't play and opens the best of the rest.</p>
+      <div class="bench" id="bench">
+        <i class="mark"></i>
+        <ol aria-hidden="true">
+          <li class="no"><span>2160p</span><span>WEB AV1 HDR10</span><span>Opus 5.1</span><span class="why">No AV1<span> on this TV</span></span><span>1.9 GB</span></li>
+          <li class="no"><span>2160p</span><span>BluRay HEVC DV</span><span>TrueHD 7.1</span><span class="why">No Dolby Vision<span> on this TV</span></span><span>6.8 GB</span></li>
+          <li><span>1080p</span><span>BluRay AVC</span><span>DTS 5.1</span><span class="why"></span><span>1.6 GB</span></li>
+          <li><span>2160p</span><span>BluRay HEVC HDR10</span><span>Dolby Digital+ 5.1</span><span class="why"><b>Best match</b></span><span>5.4 GB</span></li>
+          <li class="no"><span>2160p</span><span>WEB HEVC DV</span><span>Dolby Digital+ 5.1</span><span class="why">No Dolby Vision<span> on this TV</span></span><span>3.1 GB</span></li>
+          <li><span>2160p</span><span>WEB HEVC HDR10</span><span>AAC 5.1</span><span class="why"></span><span>2.2 GB</span></li>
+          <li><span>1080p</span><span>REMUX AVC</span><span>FLAC 2.0</span><span class="why"></span><span>3.7 GB</span></li>
+          <li class="no"><span>1080p</span><span>WEB AV1</span><span>Opus 2.0</span><span class="why">No AV1<span> on this TV</span></span><span>310 MB</span></li>
+          <li><span>1080p</span><span>WEB AVC</span><span>AAC 2.0</span><span class="why"></span><span>740 MB</span></li>
+          <li><span>1080p</span><span>BluRay HEVC</span><span>AAC 5.1</span><span class="why"></span><span>620 MB</span></li>
+          <li><span>720p</span><span>HDTV AVC</span><span>AC3 5.1</span><span class="why"></span><span>420 MB</span></li>
+          <li><span>480p</span><span>DVD XviD</span><span>MP3 2.0</span><span class="why"></span><span>175 MB</span></li>
+        </ol>
+        <i class="scan"></i>
+        <div class="screen" id="player">
+          <img src="assets/title.webp" width="1664" height="936" alt="The Alder page for the film Sintel, with one Play button.">
+          <button id="go" aria-label="Play Sintel"></button>
+          <video src="assets/sintel.mp4" muted loop playsinline preload="none" aria-label="A clip of Sintel"></video>
+          <div class="hud" aria-hidden="true"><span id="time">0:00</span><i></i></div>
+          <p class="note glass" aria-hidden="true">That source failed. Trying the next one.</p>
+        </div>
+      </div>
+      <div class="under">
+        <p id="state">12 files for one film</p>
+        <button class="pill glass" id="break" disabled>Make this source fail</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features wrap" id="features">
+  <h2>Features</h2>
+  <figure id="more">
+    <div class="screen" id="wall"><div class="pan"><div class="frame"><img src="assets/wall/3.webp" loading="lazy" alt="Discover: a wall of film posters with filters for genre, decade and service."></div></div></div>
+    <figcaption><h3>Discover</h3><p>Browse films, shows and anime by genre, decade or streaming service.</p></figcaption>
+  </figure>
+  <div class="tour" id="tour">
+    <div class="names">
+      <details name="feat" data-id="search" open><summary>Search</summary><p>One search across every add-on. Type with the remote or say the name.</p></details>
+      <details name="feat" data-id="anime"><summary>Anime</summary><p>Its own tab, with seasons and episodes, when your add-ons have an anime catalog.</p></details>
+      <details name="feat" data-id="library"><summary>My Alder</summary><p>Your saved films and shows in one place. Filter them by genre or year.</p></details>
+      <details name="feat" data-id="tracks"><summary>Audio and subtitles</summary><p>Languages, timing, size and colour in one panel. The film keeps playing.</p></details>
+      <details name="feat" data-id="player"><summary>Player</summary><p>Change the speed or the source and stay at the same second.</p></details>
+      <details name="feat" data-id="profiles"><summary>Profiles</summary><p>Up to five people, each with their own Stremio account and an optional PIN.</p></details>
+    </div>
+    <div class="screen" id="show"><div class="frame"><img src="assets/feat/search.webp" loading="lazy" alt="The chosen feature on a TV"></div></div>
+  </div>
+  <dl class="spec">
+    <div><dt>Every source</dt><dd>Hold OK to see the full list and choose for yourself.</dd></div>
+    <div><dt>Skip intro</dt><dd>One press, when timings exist for the episode.</dd></div>
+    <div><dt>P2P or debrid</dt><dd>Works with both. You don't need a debrid account.</dd></div>
+    <div><dt>Your player</dt><dd>Send the film to VLC or another video app on the TV.</dd></div>
+    <div><dt>Surround sound</dt><dd>TrueHD and DTS-HD go straight to receivers that support them.</dd></div>
+    <div><dt>Frame rate match</dt><dd>The TV switches to the film's own frame rate, so motion stays smooth.</dd></div>
+    <div><dt>Google TV row</dt><dd>Continue Watching shows on your TV's own home screen.</dd></div>
+    <div><dt>Open source</dt><dd>GPL-3.0. No ads and no analytics.</dd></div>
+  </dl>
+</section>
+
+<section class="said wrap" id="said">
+  <h2>What people say</h2>
+  <blockquote class="big">“The living-room experience and <em>automatic source selection</em> make Stremio much easier to use on Android TV.”<cite><a href="https://github.com/aradhyas8/Alder/issues/189">gautam-1991</a>, GitHub</cite></blockquote>
+  <div class="rest">
+    <blockquote>“It runs incredibly well on low-spec Android TV devices like the Xiaomi TV Stick 4K.”<cite><a href="https://github.com/aradhyas8/Alder/issues/33">Berkaniii</a>, GitHub</cite></blockquote>
+    <blockquote>“I absolutely love how clean and simple Alder looks.”<cite><a href="https://github.com/aradhyas8/Alder/issues/49">yeseniamontes95-dot</a>, GitHub</cite></blockquote>
+    <blockquote>“It is incredibly lightweight and exactly what Android TV needs.”<cite><a href="https://github.com/aradhyas8/Alder/issues/72">bandaralmutlaq-del</a>, GitHub</cite></blockquote>
+    <blockquote>“Fantastic app. Thank you very much.”<cite><a href="https://github.com/aradhyas8/Alder/issues/73">webstermark555-afk</a>, GitHub</cite></blockquote>
+  </div>
+  <dl class="sums">
+    <div><dd>7,900+</dd><dt>downloads on GitHub</dt></div>
+    <div><dd>240+</dd><dt>stars on GitHub</dt></div>
+    <div><dd><em>0</em></dd><dt>ads or trackers</dt></div>
+  </dl>
+</section>
+</main>
+
+<div class="end">
+  <section class="get wrap" id="get">
+    <h2>Get Alder</h2>
+    <p class="lead">Open the Downloader app on your TV and type this code.</p>
+    <p class="number" id="number"><span class="digits" role="img" aria-label="9638679"><i style="--n:0" aria-hidden="true">9</i><i style="--n:1" aria-hidden="true">6</i><i style="--n:2" aria-hidden="true">3</i><i style="--n:3" aria-hidden="true">8</i><i style="--n:4" aria-hidden="true">6</i><i style="--n:5" aria-hidden="true">7</i><i style="--n:6" aria-hidden="true">9</i></span></p>
+    <div class="acts">
+      <button class="cta" data-copy><i class="swap" aria-hidden="true"><svg><use href="#i-copy"/></svg><svg><use href="#i-tick"/></svg></i><span data-label>Copy code</span></button>
+      <a class="cta glass" href="https://github.com/aradhyas8/Alder/releases/latest/download/Alder.apk"><svg aria-hidden="true"><use href="#i-down"/></svg>Download APK</a>
+    </div>
+    <p class="fine">No Downloader yet? It is free in your TV's app store. Alder needs Android 6 or newer.</p>
+  </section>
+  <section class="faq wrap" id="questions">
+    <h2>Questions</h2>
+    <div>
+      <details name="faq" open><summary>Does it work on a Fire TV Stick?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. Alder runs on Fire TV, Google TV and Android TV with Android 6 or newer.</p></details>
+      <details name="faq"><summary>Do I need a debrid account?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. Alder plays what your Stremio add-ons send. On Android 7 or newer that includes P2P sources. P2P connects your TV to other peers, and they can see your public IP address.</p></details>
+      <details name="faq"><summary>What happens when a source fails?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>If there is no picture after 12 seconds, Alder opens the next source at the same second. You see the full list only if three fail in a row.</p></details>
+      <details name="faq"><summary>Do my add-ons and library move over?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. Sign in with your Stremio account and your add-ons, library and Continue Watching appear.</p></details>
+      <details name="faq"><summary>How do updates work?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Alder checks GitHub for a new version and installs it from inside the app.</p></details>
+      <details name="faq"><summary>Is it made by Stremio?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. Alder is an independent open source app. It is not affiliated with Stremio.</p></details>
+    </div>
+  </section>
+  <footer class="wrap foot">
+    <a class="brand" href="#"><img src="assets/alder-mark.svg" alt="" width="32" height="32">Alder</a>
+    <p>Alder is not affiliated with Stremio. It hosts no films. It plays what your add-ons provide. Sintel is © Blender Foundation, CC BY 3.0.</p>
+    <nav aria-label="Footer"><a class="quiet" href="https://github.com/aradhyas8/Alder">GitHub</a><a class="quiet" href="https://github.com/aradhyas8/Alder/issues">Report a problem</a><a class="quiet" href="https://github.com/aradhyas8/Alder/releases">Releases</a></nav>
   </footer>
-
-  <script>
-    document.documentElement.classList.add('js');
-    // Swap the pinned TV's screen to match the step in the middle of the viewport.
-    const shots = document.querySelectorAll('#tonight-screen img');
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const i = +e.target.dataset.screen;
-        shots.forEach((img, n) => img.classList.toggle('on', n === i));
-        document.querySelectorAll('.steps li').forEach((li) => li.classList.toggle('on', li === e.target));
-      }
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    document.querySelectorAll('.steps li').forEach((li) => io.observe(li));
-  </script>
+</div>
+<script src="home.js" defer></script>
 </body>
 </html>

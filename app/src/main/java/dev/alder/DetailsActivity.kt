@@ -171,7 +171,8 @@ internal fun resolveFilmographyHeroFocus(
 // A title stays in place over its art; episodes and related titles open over the same scene.
 class DetailsActivity : Screen() {
     private val type by lazy { intent.getStringExtra("type") ?: "movie" }
-    private val metaId by lazy { intent.getStringExtra("id")!! }
+    private val libraryId by lazy { intent.getStringExtra("libraryId") ?: intent.getStringExtra("id")!! }
+    private val metaId by lazy { metadataId(intent.getStringExtra("id")!!, intent.getStringExtra("videoId")) }
     private val name by lazy { intent.getStringExtra("name") ?: "" }
     private val poster by lazy { intent.getStringExtra("poster") }
     private val initialArt by lazy { intent.getStringExtra("background") }
@@ -314,7 +315,7 @@ class DetailsActivity : Screen() {
             }
         }
         background({
-            (Stremio.savedAddons(key) ?: Stremio.addons(key)).savedMeta(type, metaId, episodes = true) to Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == metaId }
+            (Stremio.savedAddons(key) ?: Stremio.addons(key)).savedMeta(type, metaId, episodes = true) to Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == libraryId }
         }) { result ->
             result.getOrNull()?.let { (saved, libraryItem) ->
                 if (!itemChangedHere && item == null && libraryItem != null) {
@@ -335,7 +336,7 @@ class DetailsActivity : Screen() {
                 showHero(null, failure)
             }
         }
-        background({ Stremio.library(key, listOf(metaId)).firstOrNull() }) { result ->
+        background({ Stremio.library(key, listOf(libraryId)).firstOrNull() }) { result ->
             if (!itemChangedHere && !savingEdit) {
                 val loaded = result.getOrNull()
                 if (loaded != null) item = loaded
@@ -883,9 +884,9 @@ class DetailsActivity : Screen() {
                             previous: Failure? = null, listDates: SharedPreferences? = null, done: () -> Unit) {
         if (savingEdit) return
         savingEdit = true
-        val entry = Library.newItem(metaId, type, meta?.name ?: name, meta?.poster ?: poster)
+        val entry = Library.newItem(libraryId, type, meta?.name ?: name, meta?.poster ?: poster)
         background({
-            Stremio.editLibrary(key, metaId, entry, listDates, change)
+            Stremio.editLibrary(key, libraryId, entry, listDates, change)
         }) { result ->
             savingEdit = false
             if (isFinishing) return@background
@@ -1673,6 +1674,7 @@ class DetailsActivity : Screen() {
         startActivity(Intent(this, PlayerActivity::class.java)
             .putExtra("type", type)
             .putExtra("id", metaId)
+            .putExtra("libraryId", libraryId)
             .putExtra("videoId", "$metaId:trailer")
             .putExtra("name", m.name.ifBlank { name })
             .putExtra("poster", m.poster ?: poster)
@@ -1701,7 +1703,7 @@ class DetailsActivity : Screen() {
         val short = label ?: video?.let { "S${it.season} E${it.episode}" }
         val resumeAt = if (startOver) 0L else item?.let { Library.resumeAt(it, videoId) } ?: 0L
         val intent = Intent(this, StreamsActivity::class.java)
-            .putExtra("type", type).putExtra("id", metaId).putExtra("name", m?.name ?: name).putExtra("poster", m?.poster ?: poster)
+            .putExtra("type", type).putExtra("id", metaId).putExtra("libraryId", libraryId).putExtra("name", m?.name ?: name).putExtra("poster", m?.poster ?: poster)
             .putExtra("videoId", videoId).putExtra("nextVideoId", nextId).putExtra("startOver", startOver).putExtra("pick", pick)
             .putExtra("background", m?.background)
             .putExtra("label", listOfNotNull(m?.name ?: name, short).joinToString("  ·  "))
@@ -1727,8 +1729,8 @@ class DetailsActivity : Screen() {
     // Back from the player: progress, the resume point and My List may have changed.
     override fun onRestart() {
         super.onRestart()
-        background({ runCatching { Stremio.library(key, listOf(metaId)).firstOrNull() }.getOrNull()
-            ?: Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == metaId } }) { result ->
+        background({ runCatching { Stremio.library(key, listOf(libraryId)).firstOrNull() }.getOrNull()
+            ?: Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == libraryId } }) { result ->
             item = result.getOrNull() ?: item
             val wasGuide = guideOpen
             if (shouldCloseInfoOnRestart(infoOpen, filmographyOpen)) {
