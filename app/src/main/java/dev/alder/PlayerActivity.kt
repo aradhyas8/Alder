@@ -661,14 +661,12 @@ class PlayerActivity : Screen() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying && retryDeferred && !paused && !stopped) {
-                    retryDeferred = false
-                    frameRateRetry?.let { main.post(it) }
-                }
+                if (isPlaying) resumeFrameRateRetry()
             }
 
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED || state == Player.STATE_IDLE) cancelFrameRateRetry()
+                if (state == Player.STATE_ENDED) cancelFrameRateRetry()
+                if (state == Player.STATE_IDLE) deferFrameRateRetry()
                 // At the real end the next episode starts, unless the viewer chose to watch the credits or to stop after
                 // this one, or this is the third episode in a row with no key pressed: then "Still watching?" waits.
                 if (state == Player.STATE_ENDED) {
@@ -1503,6 +1501,7 @@ class PlayerActivity : Screen() {
                 main.removeCallbacks(loadingTask)
                 main.post(loadingTask)
             }
+            resumeFrameRateRetry()
         }
     }
 
@@ -1731,13 +1730,20 @@ class PlayerActivity : Screen() {
         intent.putExtra("stopAfter", stopAfter)
     }
 
-    private var frameRateRetry: Runnable? = null
-    private var retryDeferred = false
+    private val frameRateRetry = AfrRetryState<Runnable>()
 
     private fun cancelFrameRateRetry() {
-        frameRateRetry?.let { main.removeCallbacks(it) }
-        frameRateRetry = null
-        retryDeferred = false
+        frameRateRetry.cancel()?.let { main.removeCallbacks(it) }
+    }
+
+    private fun deferFrameRateRetry() {
+        frameRateRetry.defer()?.let { main.removeCallbacks(it) }
+    }
+
+    private fun resumeFrameRateRetry() {
+        if (!::player.isInitialized) return
+        frameRateRetry.resume(!paused && !stopped && !isFinishing && !isDestroyed && !handedOff,
+            player.isPlaying)?.let { main.post(it) }
     }
 
     /**
@@ -1760,7 +1766,7 @@ class PlayerActivity : Screen() {
                 val item = player.currentMediaItem ?: return
                 val retry = object : Runnable {
                     override fun run() {
-                        if (frameRateRetry !== this) return
+                        if (frameRateRetry.pending !== this) return
                         if (isFinishing || isDestroyed || handedOff || !prepared || !started ||
                             currentSource !== source || player.currentMediaItem != item) {
                             cancelFrameRateRetry()
@@ -1768,14 +1774,15 @@ class PlayerActivity : Screen() {
                         }
                         // Resume the same pending attempt without restarting the retry budget.
                         if (paused || stopped || !player.isPlaying) {
-                            retryDeferred = true
+                            frameRateRetry.defer()
                             return
                         }
                         cancelFrameRateRetry()
-                        player.videoFormat?.frameRate?.let { matchFrameRate(it, attempt + 1) }
+                        val rate = player.videoFormat?.frameRate?.takeIf { it.isFinite() && it > 0f } ?: fps
+                        matchFrameRate(rate, attempt + 1)
                     }
                 }
-                frameRateRetry = retry
+                frameRateRetry.schedule(retry)
                 main.postDelayed(retry, delay)
                 return
             }
@@ -3575,10 +3582,7 @@ class PlayerActivity : Screen() {
         getString(R.string.sleep_in_minutes), getString(R.string.state_off))
 
     override fun onPause() {
-        frameRateRetry?.let {
-            main.removeCallbacks(it)
-            retryDeferred = true
-        }
+        deferFrameRateRetry()
         paused = true
         if (::status.isInitialized) {
             main.removeCallbacks(tickTask)
