@@ -660,7 +660,15 @@ class PlayerActivity : Screen() {
                 main.postDelayed({ if (player.playWhenReady) hideControls() }, 2000)
             }
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying && retryDeferred && !paused && !stopped) {
+                    retryDeferred = false
+                    frameRateRetry?.let { main.post(it) }
+                }
+            }
+
             override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED || state == Player.STATE_IDLE) cancelFrameRateRetry()
                 // At the real end the next episode starts, unless the viewer chose to watch the credits or to stop after
                 // this one, or this is the third episode in a row with no key pressed: then "Still watching?" waits.
                 if (state == Player.STATE_ENDED) {
@@ -1046,6 +1054,7 @@ class PlayerActivity : Screen() {
     /** Plays the current source from [position], with its own request headers (debrid proxies need them). */
     private fun load(position: Long, message: String? = null, play: Boolean = true) {
         if (sources.isEmpty() || isFinishing || isDestroyed) return
+        cancelFrameRateRetry()
         if (paused || stopped) {
             pendingForegroundAction = { load(position, message, play) }
             return
@@ -1722,19 +1731,54 @@ class PlayerActivity : Screen() {
         intent.putExtra("stopAfter", stopAfter)
     }
 
+    private var frameRateRetry: Runnable? = null
+    private var retryDeferred = false
+
+    private fun cancelFrameRateRetry() {
+        frameRateRetry?.let { main.removeCallbacks(it) }
+        frameRateRetry = null
+        retryDeferred = false
+    }
+
     /**
      * Switches the TV to a refresh rate the film divides into (24 Hz for 24 fps, 50 Hz for 25), as Just Player does, so
      * pans don't judder. Same resolution only; the window gives the mode back when the player closes.
      */
-    private fun matchFrameRate(fps: Float) {
-        if (fps <= 0f || !Settings.matchFrameRate(this)) return
+    private fun matchFrameRate(fps: Float, attempt: Int = 0) {
+        cancelFrameRateRetry()
+        if (!fps.isFinite() || fps <= 0f || !Settings.matchFrameRate(this)) return
         val display = window.decorView.display ?: return
         val now = display.mode
         fun fits(m: Display.Mode) = (m.refreshRate / fps).let { r -> r.roundToInt() >= 1 && abs(r - r.roundToInt()) < 0.0005f }
         if (fits(now)) return
         val best = display.supportedModes
             .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight && fits(it) }
-            .minByOrNull { it.refreshRate } ?: return
+            .minByOrNull { it.refreshRate } ?: run {
+                // The HDMI mode list can briefly contain only the current mode after wake.
+                val delay = AfrRetrySchedule.delay(attempt) ?: return
+                val source = currentSource ?: return
+                val item = player.currentMediaItem ?: return
+                val retry = object : Runnable {
+                    override fun run() {
+                        if (frameRateRetry !== this) return
+                        if (isFinishing || isDestroyed || handedOff || !prepared || !started ||
+                            currentSource !== source || player.currentMediaItem != item) {
+                            cancelFrameRateRetry()
+                            return
+                        }
+                        // Resume the same pending attempt without restarting the retry budget.
+                        if (paused || stopped || !player.isPlaying) {
+                            retryDeferred = true
+                            return
+                        }
+                        cancelFrameRateRetry()
+                        player.videoFormat?.frameRate?.let { matchFrameRate(it, attempt + 1) }
+                    }
+                }
+                frameRateRetry = retry
+                main.postDelayed(retry, delay)
+                return
+            }
         window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
     }
 
@@ -3531,6 +3575,10 @@ class PlayerActivity : Screen() {
         getString(R.string.sleep_in_minutes), getString(R.string.state_off))
 
     override fun onPause() {
+        frameRateRetry?.let {
+            main.removeCallbacks(it)
+            retryDeferred = true
+        }
         paused = true
         if (::status.isInitialized) {
             main.removeCallbacks(tickTask)
@@ -3574,6 +3622,7 @@ class PlayerActivity : Screen() {
     }
 
     override fun onDestroy() {
+        cancelFrameRateRetry()
         resolvingStreams?.cancel()
         resolvingStreams = null
         closeInFlightOpened(markDestroyed = true)
