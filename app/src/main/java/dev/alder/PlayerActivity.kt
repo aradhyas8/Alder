@@ -44,17 +44,11 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.hls.HlsMediaSource
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
-import androidx.media3.extractor.text.DefaultSubtitleParserFactory
-import androidx.media3.extractor.text.SubtitleExtractor
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
@@ -326,12 +320,6 @@ internal fun selectedSubtitleTrackIndex(
     else -> 0
 }
 
-/** A later subtitle round never clears files that an earlier successful round found when this round fails or is empty. */
-internal fun subtitleListForRound(previous: List<Subtitle>, result: Result<List<Subtitle>>): List<Subtitle> {
-    val incoming = result.getOrNull() ?: return previous
-    return incoming.ifEmpty { previous }
-}
-
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class OffsettableTextRenderer(
     private val delegate: TextRenderer
@@ -362,9 +350,8 @@ class PlayerActivity : Screen() {
     private lateinit var player: ExoPlayer
     private lateinit var view: PlayerView
     private val type by lazy { intent.getStringExtra("type") ?: "movie" }
+    private val metaId by lazy { intent.getStringExtra("id")!! }
     private val videoId by lazy { intent.getStringExtra("videoId")!! }
-    private val metaId by lazy { metadataId(intent.getStringExtra("id")!!, videoId) }
-    private val libraryId by lazy { intent.getStringExtra("libraryId") ?: intent.getStringExtra("id")!! }
     private val isTrailer by lazy { intent.getBooleanExtra("isTrailer", false) }
 
     private var item: JSONObject? = null
@@ -827,7 +814,7 @@ class PlayerActivity : Screen() {
         }) { r ->
             if (round < subsShown || isFinishing || isDestroyed) return@background
             subsShown = round
-            addonSubs = subtitleListForRound(addonSubs, r)
+            addonSubs = r.getOrDefault(emptyList())
             android.util.Log.i("Alder", "addon subtitles: ${addonSubs.size}", r.exceptionOrNull())
             if (options.visibility == View.VISIBLE) {
                 refreshOptionsSubtitles?.invoke()
@@ -907,7 +894,7 @@ class PlayerActivity : Screen() {
         // The stream starts at once from what's known here (the intent, or the library saved on the TV) instead of
         // waiting a round trip to Stremio for the resume point; Stremio's answer corrects it if it moved elsewhere.
         if (known != null) begin(known)
-        background({ Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == libraryId } }) { r ->
+        background({ Stremio.savedLibrary(key)?.firstOrNull { it.optString("_id") == metaId } }) { r ->
             val cached = r.getOrNull()
             if (cached != null && (item == null || provisionalProgress)) {
                 item = cached
@@ -915,12 +902,12 @@ class PlayerActivity : Screen() {
                 if (known == null) begin(Library.resumeAt(cached, videoId))
             }
         }
-        background({ Stremio.library(key, listOf(libraryId)).firstOrNull() }) { result ->
+        background({ Stremio.library(key, listOf(metaId)).firstOrNull() }) { result ->
             val fresh = result.getOrNull()
             if (fresh != null && newerProgress(fresh, item)) item = fresh
             if (item == null) {
                 provisionalProgress = result.isFailure
-                item = Library.newItem(libraryId, type, intent.getStringExtra("name") ?: "", intent.getStringExtra("poster"))
+                item = Library.newItem(metaId, type, intent.getStringExtra("name") ?: "", intent.getStringExtra("poster"))
             }
             val resume = known ?: item?.let { Library.resumeAt(it, videoId) } ?: 0L
             if (!prepared && !beginStarted) begin(resume)
@@ -1024,28 +1011,11 @@ class PlayerActivity : Screen() {
         Settings.pickedInPlayer(this, metaId, subtitles = code, video = videoId, subtitle = pick)
     }
 
-    /** Progressive or HLS only: DefaultMediaSourceFactory reflects into the DASH module, which Alder does not ship. */
-    private fun mediaSource(item: MediaItem, dataSource: DefaultDataSource.Factory, extractors: ExtractorsFactory, hls: Boolean): MediaSource {
-        val main = if (hls) HlsMediaSource.Factory(dataSource).createMediaSource(item)
-            else ProgressiveMediaSource.Factory(dataSource, extractors).createMediaSource(item)
-        val subs = item.localConfiguration?.subtitleConfigurations.orEmpty()
-        if (subs.isEmpty()) return main
-        val parserFactory = DefaultSubtitleParserFactory()
-        val sources = mutableListOf(main)
-        for (sub in subs) {
-            val format = Format.Builder().setSampleMimeType(sub.mimeType).setLanguage(sub.language)
-                .setSelectionFlags(sub.selectionFlags).setRoleFlags(sub.roleFlags)
-                .setLabel(sub.label).setId(sub.id).build()
-            if (!parserFactory.supportsFormat(format)) continue
-            val subExtractors = ExtractorsFactory { arrayOf(SubtitleExtractor(parserFactory.create(format), format)) }
-            sources += ProgressiveMediaSource.Factory(dataSource, subExtractors).createMediaSource(MediaItem.fromUri(sub.uri))
-        }
-        return if (sources.size == 1) main else MergingMediaSource(*sources.toTypedArray())
-    }
-
     /** Plays the current source from [position], with its own request headers (debrid proxies need them). */
     private fun load(position: Long, message: String? = null, play: Boolean = true) {
         if (sources.isEmpty() || isFinishing || isDestroyed) return
+        cancelFrameRateRetry()
+        retryFrameRateOnResume = false
         if (paused || stopped) {
             pendingForegroundAction = { load(position, message, play) }
             return
@@ -1131,10 +1101,9 @@ class PlayerActivity : Screen() {
             })).build()
         // Files with no index (.ts, raw audio, some .avi) seek by their bitrate instead of not at all: ExoPlayer turns
         // every seek in a file it can't seek into a jump to 0:00, so scrubbing restarted the movie.
-        val dataSource = DefaultDataSource.Factory(this, http)
         val extractors = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true).setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
-        player.setMediaSource(mediaSource(item, dataSource, extractors, asHls), position) // files too: shifted subtitles
+        player.setMediaSource(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http), extractors).createMediaSource(item), position) // files too: shifted subtitles
         lastPosition = position
         prepared = true
         player.prepare()
@@ -1465,6 +1434,10 @@ class PlayerActivity : Screen() {
         super.onResume()
         paused = false
         stopped = false
+        if (retryFrameRateOnResume && prepared && started) {
+            retryFrameRateOnResume = false
+            player.videoFormat?.frameRate?.takeIf { it > 0f }?.let { matchFrameRate(it) }
+        }
         val shouldResume = checkpoint.consumeResumeOnReturn(isFinishing, isDestroyed, prepared)
         if (!::status.isInitialized || isFinishing || isDestroyed || handedOff) return
         checkpoint.onResume(isFinishing)
@@ -1641,7 +1614,7 @@ class PlayerActivity : Screen() {
         val after = videos.getOrNull(videos.indexOf(next) + 1)?.takeIf { it.season != 0 }
         val name = intent.getStringExtra("name") ?: ""
         startActivity(Intent(this, StreamsActivity::class.java)
-            .putExtra("type", type).putExtra("id", metaId).putExtra("libraryId", libraryId).putExtra("name", name)
+            .putExtra("type", type).putExtra("id", metaId).putExtra("name", name)
             .putExtra("poster", intent.getStringExtra("poster")).putExtra("background", intent.getStringExtra("background"))
             .putExtra("videoId", next.id).putExtra("nextVideoId", after?.id)
             .putExtra("label", "$name  ·  S${next.season} E${next.episode}")
@@ -1726,7 +1699,16 @@ class PlayerActivity : Screen() {
      * Switches the TV to a refresh rate the film divides into (24 Hz for 24 fps, 50 Hz for 25), as Just Player does, so
      * pans don't judder. Same resolution only; the window gives the mode back when the player closes.
      */
-    private fun matchFrameRate(fps: Float) {
+    private var frameRateRetry: Runnable? = null
+    private var retryFrameRateOnResume = false
+
+    private fun cancelFrameRateRetry() {
+        frameRateRetry?.let { main.removeCallbacks(it) }
+        frameRateRetry = null
+    }
+
+    private fun matchFrameRate(fps: Float, attempt: Int = 0) {
+        cancelFrameRateRetry()
         if (fps <= 0f || !Settings.matchFrameRate(this)) return
         val display = window.decorView.display ?: return
         val now = display.mode
@@ -1734,27 +1716,29 @@ class PlayerActivity : Screen() {
         if (fits(now)) return
         val best = display.supportedModes
             .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight && fits(it) }
-            .minByOrNull { it.refreshRate } ?: return
+            .minByOrNull { it.refreshRate } ?: run {
+                // The HDMI mode list can briefly contain only the current mode after wake.
+                val delay = AfrRetrySchedule.delay(attempt) ?: return
+                val retry = Runnable {
+                    frameRateRetry = null
+                    if (!isFinishing && !isDestroyed && !paused && !stopped && prepared && started) {
+                        player.videoFormat?.frameRate?.takeIf { it > 0f }?.let { matchFrameRate(it, attempt + 1) }
+                    }
+                }
+                frameRateRetry = retry
+                main.postDelayed(retry, delay)
+                return
+            }
         window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
     }
 
     private fun commitPauseCheckpoint() {
         val nextId = nextVideo(onlyAired = false)?.id ?: intent.getStringExtra("nextVideoId")
-        val committed = commitStopCheckpoint(
+        commitStopCheckpoint(
             record = { (if (started) record() else null) ?: item },
             nextVideoId = nextId,
             push = ::push,
         )
-        if (!committed) return
-        val key = authKey ?: return
-        val generation = WatchNext.currentGeneration()
-        // Home button leaves the player in the background: update the launcher's row without returning to Alder.
-        background({
-            val context = applicationContext
-            val locked = Profiles.active(context)?.pin != null
-            val items = if (locked) emptyList() else WatchNext.continueItems(Stremio.savedLibrary(key)) { Stremio.library(key) } ?: return@background
-            WatchNext.sync(context, key, items, locked, generation)
-        }) {}
     }
 
     private fun push(snapshot: JSONObject? = item?.let { JSONObject(it.toString()) }) {
@@ -2137,8 +2121,7 @@ class PlayerActivity : Screen() {
         val infoButton = button(getString(R.string.player_info), R.drawable.ic_info) {
             startActivity(Intent(this, DetailsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra("type", type).putExtra("id", metaId).putExtra("libraryId", libraryId)
-                .putExtra("videoId", videoId)
+                .putExtra("type", type).putExtra("id", metaId)
                 .putExtra("name", intent.getStringExtra("name"))
                 .putExtra("poster", intent.getStringExtra("poster"))
                 .putExtra("background", intent.getStringExtra("background")))
@@ -3531,6 +3514,8 @@ class PlayerActivity : Screen() {
         getString(R.string.sleep_in_minutes), getString(R.string.state_off))
 
     override fun onPause() {
+        retryFrameRateOnResume = frameRateRetry != null
+        cancelFrameRateRetry()
         paused = true
         if (::status.isInitialized) {
             main.removeCallbacks(tickTask)
@@ -3574,6 +3559,7 @@ class PlayerActivity : Screen() {
     }
 
     override fun onDestroy() {
+        cancelFrameRateRetry()
         resolvingStreams?.cancel()
         resolvingStreams = null
         closeInFlightOpened(markDestroyed = true)
