@@ -359,6 +359,8 @@ internal class OffsettableTextRenderer(
 // after 1.5 s (NuvioTV's rule), so a dropped connection doesn't cost the source.
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerActivity : Screen() {
+    private var systemMediaSession: AlderMediaSession? = null
+    private var mediaSessionArmed = false
     private lateinit var player: ExoPlayer
     private lateinit var view: PlayerView
     private val type by lazy { intent.getStringExtra("type") ?: "movie" }
@@ -506,6 +508,16 @@ class PlayerActivity : Screen() {
             setParameters(buildUponParameters().setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true))
         }
         player = ExoPlayer.Builder(this, renderers).setLoadControl(load).setTrackSelector(selector).build()
+        systemMediaSession = AlderMediaSession(this, ::canControlMediaSession,
+            play = { if (player.playbackState == Player.STATE_IDLE && prepared) player.prepare(); player.play() },
+            pause = { player.pause() },
+            seek = { position ->
+                if (player.isCurrentMediaItemSeekable && !player.isCurrentMediaItemLive) {
+                    val end = player.duration.takeIf { it >= 0 } ?: Long.MAX_VALUE
+                    player.seekTo(position.coerceIn(0, end))
+                }
+            },
+            stop = { finish() })
         player.setPlaybackSpeed(speed)
         player.addAnalyticsListener(object : AnalyticsListener {
             override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
@@ -594,6 +606,9 @@ class PlayerActivity : Screen() {
         }
 
         player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                publishMediaSession()
+            }
             override fun onPlayerError(e: PlaybackException) {
                 val format = (e as? ExoPlaybackException)?.rendererFormat
                 val sinkFormat = when (val cause = e.cause) {
@@ -643,6 +658,8 @@ class PlayerActivity : Screen() {
                 lastSourceFailure = null
                 if (started) return
                 started = true
+                mediaSessionArmed = true
+                publishMediaSession()
                 applyLateResume()
                 watched = true
                 retries = 0
@@ -1467,6 +1484,7 @@ class PlayerActivity : Screen() {
         stopped = false
         val shouldResume = checkpoint.consumeResumeOnReturn(isFinishing, isDestroyed, prepared)
         if (!::status.isInitialized || isFinishing || isDestroyed || handedOff) return
+        main.post { publishMediaSession() }
         checkpoint.onResume(isFinishing)
         pendingForegroundAction?.let { action ->
             pendingForegroundAction = null
@@ -1736,6 +1754,25 @@ class PlayerActivity : Screen() {
             .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight && fits(it) }
             .minByOrNull { it.refreshRate } ?: return
         window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+    }
+
+    private fun canControlMediaSession() = ::player.isInitialized && mediaSessionArmed &&
+        !paused && !stopped && !isFinishing && !isDestroyed && !handedOff && !isTrailer
+
+    private fun publishMediaSession() {
+        val session = systemMediaSession ?: return
+        if (!::player.isInitialized) return
+        val engine = when (player.playbackState) {
+            Player.STATE_BUFFERING -> SessionEngine.BUFFERING
+            Player.STATE_READY -> SessionEngine.READY
+            Player.STATE_ENDED -> SessionEngine.ENDED
+            else -> SessionEngine.IDLE
+        }
+        val state = sessionState(!paused && !stopped && !isFinishing && !isDestroyed &&
+            !handedOff && !isTrailer, mediaSessionArmed, engine, player.playWhenReady, player.isPlaying)
+        val title = intent.getStringExtra("label") ?: intent.getStringExtra("name").orEmpty()
+        session.publish(state, title, player.duration, player.currentPosition,
+            player.playbackParameters.speed, player.isCurrentMediaItemSeekable && !player.isCurrentMediaItemLive)
     }
 
     private fun commitPauseCheckpoint() {
@@ -3532,6 +3569,7 @@ class PlayerActivity : Screen() {
 
     override fun onPause() {
         paused = true
+        publishMediaSession()
         if (::status.isInitialized) {
             main.removeCallbacks(tickTask)
             main.removeCallbacks(progressTask)
@@ -3554,6 +3592,7 @@ class PlayerActivity : Screen() {
     override fun onStop() {
         super.onStop()
         stopped = true
+        publishMediaSession()
         if (!::status.isInitialized) return
         main.removeCallbacks(tickTask)
         main.removeCallbacks(progressTask)
@@ -3581,6 +3620,8 @@ class PlayerActivity : Screen() {
         opened?.close()
         opened = null
         main.removeCallbacks(loadingTask)
+        systemMediaSession?.release()
+        systemMediaSession = null
         if (::status.isInitialized) player.release()
         super.onDestroy()
     }
