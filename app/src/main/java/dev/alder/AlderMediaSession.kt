@@ -1,18 +1,21 @@
 package dev.alder
 
 import android.content.Context
+import android.content.Intent
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 
 /** Activity-owned platform session. All calls and callbacks run on the main thread. */
 @Suppress("DEPRECATION")
 internal class AlderMediaSession(
     context: Context,
     private val canControl: () -> Boolean,
+    private val pauseBufferedToggle: () -> Boolean,
     private val play: () -> Unit,
     private val pause: () -> Unit,
     private val seek: (Long) -> Unit,
@@ -22,10 +25,27 @@ internal class AlderMediaSession(
     private var active = false
     private var released = false
     private var metadataKey: Pair<String, Long>? = null
+    private var consumedBufferedToggle = false
 
     init {
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
         session.setCallback(object : MediaSession.Callback() {
+            override fun onMediaButtonEvent(intent: Intent): Boolean {
+                val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                if (event?.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                    if (consumedBufferedToggle) {
+                        if (event.action == KeyEvent.ACTION_UP) consumedBufferedToggle = false
+                        return true
+                    }
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
+                        active && canControl() && pauseBufferedToggle()) {
+                        consumedBufferedToggle = true
+                        pause()
+                        return true
+                    }
+                }
+                return super.onMediaButtonEvent(intent)
+            }
             override fun onPlay() { if (active && canControl()) play() }
             override fun onPause() { if (active && canControl()) pause() }
             override fun onSeekTo(pos: Long) { if (active && canControl()) seek(pos) }

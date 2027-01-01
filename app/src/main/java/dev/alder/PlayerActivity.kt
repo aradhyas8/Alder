@@ -361,6 +361,7 @@ internal class OffsettableTextRenderer(
 class PlayerActivity : Screen() {
     private var systemMediaSession: AlderMediaSession? = null
     private var mediaSessionArmed = false
+    private var stillNextEpisode = false
     private lateinit var player: ExoPlayer
     private lateinit var view: PlayerView
     private val type by lazy { intent.getStringExtra("type") ?: "movie" }
@@ -509,7 +510,19 @@ class PlayerActivity : Screen() {
         }
         player = ExoPlayer.Builder(this, renderers).setLoadControl(load).setTrackSelector(selector).build()
         systemMediaSession = AlderMediaSession(this, ::canControlMediaSession,
-            play = { if (player.playbackState == Player.STATE_IDLE && prepared) player.prepare(); player.play() },
+            pauseBufferedToggle = {
+                val engine = if (player.playbackState == Player.STATE_BUFFERING) SessionEngine.BUFFERING else SessionEngine.READY
+                pauseBufferedSessionToggle(engine, player.playWhenReady)
+            },
+            play = {
+                when (sessionPlayAction(stillPanel.visibility == View.VISIBLE, stillNextEpisode,
+                    player.playbackState == Player.STATE_IDLE, prepared)) {
+                    SessionPlayAction.DISMISS_PROMPT -> leaveStillWatching()
+                    SessionPlayAction.PLAY_NEXT -> playNext()
+                    SessionPlayAction.PREPARE_AND_PLAY -> { player.prepare(); player.play() }
+                    SessionPlayAction.PLAY -> player.play()
+                }
+            },
             pause = { player.pause() },
             seek = { position ->
                 if (player.isCurrentMediaItemSeekable && !player.isCurrentMediaItemLive) {
@@ -1595,6 +1608,8 @@ class PlayerActivity : Screen() {
 
     private fun showSourceError(reason: Failure) {
         prepared = false
+        mediaSessionArmed = false
+        publishMediaSession()
         stallPanel.removeAllViews()
         val card = column(Gravity.START,
             caps(R.string.player_source_failed, TUNGSTEN),
@@ -1674,6 +1689,7 @@ class PlayerActivity : Screen() {
      * ([next]), or when the sleep timer runs out (null: Resume). Playback stops, and the screen may sleep.
      */
     private fun showStillWatching(next: Video?) {
+        stillNextEpisode = next != null
         if (offeringLower) dismissStall()
         if (shown) hideControls(force = true)
         options.visibility = View.GONE
@@ -1716,6 +1732,7 @@ class PlayerActivity : Screen() {
 
     /** Back or Resume on "Still watching?": at the end the player closes; mid-episode it stays paused with the controls. */
     private fun leaveStillWatching(resume: Boolean = true) {
+        stillNextEpisode = false
         if (player.playbackState == Player.STATE_ENDED) return finish()
         stillPanel.visibility = View.GONE
         stillPanel.removeAllViews()
